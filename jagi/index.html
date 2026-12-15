@@ -79,6 +79,7 @@ footer.nav{display:flex;align-items:center;gap:10px;padding:9px 16px;background:
 .btn.ghost:disabled{background:#fff;color:#b5c0cc;border-color:#d5dce6}
 .msg{flex:1;font-size:.84rem;color:var(--warn);text-align:center;min-height:1em}
 .msg.ok{color:var(--ok)}
+.pop{color:#fff;font-size:.8rem;margin-left:10px;text-decoration:underline;white-space:nowrap}
 .hide{display:none!important}
 @media (max-height:680px){
   body{font-size:14px}
@@ -87,6 +88,18 @@ footer.nav{display:flex;align-items:center;gap:10px;padding:9px 16px;background:
   footer.nav{padding:7px 14px}.btn{padding:8px 16px}
   table.lv td,.dot{height:28px}.dot span{width:18px;height:18px}
   .fld textarea{min-height:44px}
+}
+@media (max-height:560px){
+  body{font-size:13px;line-height:1.35}
+  .bar{padding:5px 12px}.prog{height:4px;margin-top:4px}
+  main{padding:6px 12px}.step{gap:5px}.step h2{font-size:1rem}
+  footer.nav{padding:5px 12px}.btn{padding:6px 14px}
+  table.lv th{padding:3px 4px}
+  table.lv td,.dot{height:24px}.dot span{width:16px;height:16px}
+  .card{padding:7px 10px}.intro ul{margin-top:3px}.intro li{margin:1px 0}
+  input[type=text],select,textarea{padding:5px 8px}
+  .chip{padding:4px 10px}
+  .fld textarea{min-height:36px}
 }
 @media (max-width:640px){
   .row2,.intro,.check{grid-template-columns:1fr}
@@ -99,7 +112,7 @@ footer.nav{display:flex;align-items:center;gap:10px;padding:9px 16px;background:
 <body>
 <div class="app">
   <header class="bar">
-    <div class="top"><b id="appTitle">2학기 과학 돌아보기</b><span class="who" id="who"></span></div>
+    <div class="top"><b id="appTitle">2학기 과학 돌아보기</b><span><span class="who" id="who"></span><a class="pop hide" id="popout" href="./" target="_blank" rel="noopener">새 창에서 크게 보기</a></span></div>
     <div class="prog"><i id="progFill"></i></div>
   </header>
 
@@ -280,6 +293,7 @@ const SURVEY = {
 
 const DRAFT_KEY = SURVEY.id + ":draft";
 const DRAFT_HOURS = 12;
+const FRAMED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
 const steps = $$(".step");
@@ -376,6 +390,7 @@ function show(i) {
   $("#nextBtn").classList.toggle("hide", i >= CONFIRM);
   $("#nextBtn").textContent = i === 0 ? "시작하기" : "다음";
   if (i === CONFIRM) renderCheck();
+  $("#popout").classList.toggle("hide", !(FRAMED && i === 0));
   $("#stage").scrollTop = 0;
   clearMsg();
   if (i > 0 && i < DONE) { d._step = i; save(); }
