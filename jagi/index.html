@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2학기 과학 돌아보기 · 1학년 자기평가</title>
+<script src="config.js"></script>
+<style>
+:root{--main:#1a5fb4;--weak:#eaf1fb;--bg:#f4f6fa;--line:#d5dce6;--ink:#1f2933;--sub:#5f6b7a;--ok:#2e7d32;--warn:#b3261e}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1000px;margin:0 auto;background:var(--bg)}
+.bar{padding:10px 16px 9px;background:var(--main);color:#fff}
+.bar .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.bar b{font-size:1.04rem}
+.bar .who{font-size:.84rem;opacity:.92;white-space:nowrap}
+.prog{height:6px;background:rgba(255,255,255,.28);border-radius:3px;margin-top:7px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:#fff;transition:width .25s}
+main{flex:1;min-height:0;overflow:auto;padding:12px 16px}
+.step{display:none;height:100%;flex-direction:column;gap:9px}
+.step.on{display:flex}
+.step h2{margin:0;font-size:1.08rem;color:var(--main)}
+.step h2 small{font-size:.8rem;color:var(--sub);font-weight:400;margin-left:6px}
+.lead{margin:0;color:var(--sub);font-size:.88rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.grow{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px}
+.fld{display:flex;flex-direction:column;gap:4px;min-height:0}
+.fld.fill{flex:1}
+.lbl{font-weight:600;font-size:.89rem}
+.lbl em{font-style:normal;color:var(--warn);margin-left:2px}
+.lbl span{font-weight:400;color:var(--sub);font-size:.8rem;margin-left:6px}
+.fld textarea{flex:1;min-height:52px;resize:none}
+input[type=text],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid #9cc0ee;border-color:var(--main)}
+::placeholder{color:#9aa5b1}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:9px;min-height:0}
+.row2.fill{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:.86rem;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+.chip:disabled{opacity:.45;cursor:default}
+.note{font-size:.8rem;color:var(--sub);margin:0}
+.box-warn{background:#fff7e6;border:1px solid #f0c36d;border-radius:8px;padding:7px 10px;font-size:.83rem}
+.intro{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;align-items:start}
+.intro ul{margin:6px 0 0;padding-left:18px;font-size:.9rem}
+.intro li{margin:3px 0}
+.ids{display:flex;flex-direction:column;gap:10px}
+.draft{display:none;background:var(--weak);border:1px solid #b6cdee;border-radius:8px;padding:8px 10px;font-size:.86rem}
+.draft.on{display:block}
+.draft button{margin:6px 6px 0 0}
+/* 이해도 표 */
+table.lv{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:.88rem}
+table.lv th{background:var(--weak);color:var(--main);font-weight:700;padding:6px 4px;font-size:.78rem;line-height:1.25;text-align:center;border-bottom:1px solid var(--line)}
+table.lv th.tc{text-align:left;padding-left:10px}
+table.lv td{border-bottom:1px solid #edf0f4;padding:0;height:32px}
+table.lv tr:last-child td{border-bottom:none}
+table.lv td.u{width:62px;text-align:center;font-weight:700;color:var(--sub);font-size:.76rem;background:#fafbfd;border-right:1px solid #edf0f4;line-height:1.2;padding:2px}
+table.lv td.t{padding:0 8px}
+table.lv td.c{width:13%;text-align:center}
+.dot{display:flex;align-items:center;justify-content:center;height:32px;cursor:pointer}
+.dot input{position:absolute;opacity:0;pointer-events:none}
+.dot span{width:20px;height:20px;border-radius:50%;border:2px solid #b8c3d1;background:#fff}
+.dot input:checked+span{border-color:var(--main);background:radial-gradient(circle,var(--main) 0 45%,#fff 50%)}
+tr.miss td.t{color:var(--warn);font-weight:600}
+.legend{display:none;font-size:.78rem;color:var(--sub)}
+/* 확인 */
+.check{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:.88rem}
+.check div::before{content:"○ ";color:var(--warn);font-weight:700}
+.check div.y::before{content:"● ";color:var(--ok)}
+.agree{display:flex;gap:8px;align-items:flex-start;font-size:.92rem;font-weight:600}
+.agree input{width:20px;height:20px;margin-top:2px;flex:none}
+.done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.done .big{font-size:1.35rem;font-weight:700;color:var(--ok)}
+footer.nav{display:flex;align-items:center;gap:10px;padding:9px 16px;background:#fff;border-top:1px solid var(--line)}
+.btn{border:none;border-radius:8px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer;background:var(--main);color:#fff;min-width:96px}
+.btn.ghost{background:#fff;color:var(--main);border:1px solid var(--main)}
+.btn:disabled{background:#9fb0c4;border-color:#9fb0c4;color:#fff;cursor:default}
+.btn.ghost:disabled{background:#fff;color:#b5c0cc;border-color:#d5dce6}
+.msg{flex:1;font-size:.84rem;color:var(--warn);text-align:center;min-height:1em}
+.msg.ok{color:var(--ok)}
+.hide{display:none!important}
+@media (max-height:680px){
+  body{font-size:14px}
+  .bar{padding:7px 14px 7px}.prog{margin-top:5px}
+  main{padding:8px 14px}.step{gap:7px}
+  footer.nav{padding:7px 14px}.btn{padding:8px 16px}
+  table.lv td,.dot{height:28px}.dot span{width:18px;height:18px}
+  .fld textarea{min-height:44px}
+}
+@media (max-width:640px){
+  .row2,.intro,.check{grid-template-columns:1fr}
+  table.lv th small{display:none}
+  .legend{display:block}
+  table.lv td.u{width:46px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="top"><b id="appTitle">2학기 과학 돌아보기</b><span class="who" id="who"></span></div>
+    <div class="prog"><i id="progFill"></i></div>
+  </header>
+
+  <main id="stage">
+    <!-- 0. 시작 -->
+    <section class="step" data-title="시작하기">
+      <h2>2학기 과학 돌아보기 <small>1학년 · 자기평가</small></h2>
+      <div class="intro">
+        <div class="card">
+          <div class="lbl">이 설문은 이렇게 쓰여요</div>
+          <ul>
+            <li>2학기 과학 수업에서 <b>내가 실제로 한 일과 생각</b>을 돌아봅니다.</li>
+            <li>적은 내용은 선생님이 수업에서 관찰한 내용과 함께 <b>과목별 세부능력 및 특기사항</b>을 쓸 때 참고 자료로 씁니다.</li>
+            <li>잘한 점을 꾸미기보다 <b>언제, 무엇을, 어떻게 했는지</b>를 구체적으로 적어 주세요.</li>
+            <li>모두 8쪽이고 15분쯤 걸려요. 쓰는 동안 이 기기에 자동으로 임시 저장돼요.</li>
+          </ul>
+          <p class="note" style="margin-top:8px">모으는 정보: 학번, 이름, 설문 응답 · 과학 선생님만 봅니다.</p>
+        </div>
+        <div class="ids">
+          <div class="fld"><label class="lbl" for="sid">학번<em>*</em><span>예) 1반 3번 → 10103</span></label>
+            <input type="text" id="sid" data-k="sid" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="다섯 자리 숫자"></div>
+          <div class="fld"><label class="lbl" for="sname">이름<em>*</em></label>
+            <input type="text" id="sname" data-k="name" maxlength="10" autocomplete="off" placeholder="이름"></div>
+          <div class="draft" id="draftBox">
+            <div id="draftText"></div>
+            <button type="button" class="btn" id="draftLoad">이어 쓰기</button><button type="button" class="btn ghost" id="draftNew">새로 시작</button>
+          </div>
+          <p class="note">태블릿을 친구와 함께 쓰면, 내 설문을 제출한 뒤 꼭 <b>[새로 시작]</b>을 눌러 주세요.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. 단원별 이해도 -->
+    <section class="step" data-title="단원별 이해도">
+      <h2>1. 단원별 이해도<small>지금 나의 수준에 가장 가까운 칸을 고르세요</small></h2>
+      <p class="legend">① 아직 어려워요 ② 자료를 보면 알아요 ③ 혼자 문제를 풀 수 있어요 ④ 친구에게 설명할 수 있어요</p>
+      <table class="lv" id="lvTable"></table>
+    </section>
+
+    <!-- 2. 자신 있는 것 · 어려운 것 -->
+    <section class="step" data-title="자신 있는 것과 어려운 것">
+      <h2>2. 자신 있는 것과 아직 어려운 것</h2>
+      <div class="row2 fill">
+        <div class="card grow">
+          <div class="fld"><label class="lbl" for="best">가장 자신 있는 내용<em>*</em></label><select id="best" data-k="best" class="topicSel"></select></div>
+          <div class="fld fill"><label class="lbl" for="bestWhy">그렇게 생각하는 근거<em>*</em><span>실제로 해 본 일</span></label>
+            <textarea id="bestWhy" data-k="bestWhy" data-min="15" placeholder="예) 시험 서술형에서 일식이 일어날 때 태양·달·지구의 위치를 그림으로 그려 설명했고, 짝에게도 같은 방법으로 설명해 주었다."></textarea></div>
+        </div>
+        <div class="card grow">
+          <div class="fld"><label class="lbl" for="hard">아직 어려운 내용<em>*</em></label><select id="hard" data-k="hard" class="topicSel"></select></div>
+          <div class="fld fill"><label class="lbl" for="hardWhy">어려운 까닭과 해결하려고 한 일<em>*</em></label>
+            <textarea id="hardWhy" data-k="hardWhy" data-min="15" placeholder="예) 연주 운동에서 별자리가 움직이는 방향이 헷갈려서, 교과서 그림을 공책에 다시 그리고 날짜별로 화살표를 표시해 보았다."></textarea></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 기억에 남는 탐구 활동 -->
+    <section class="step" data-title="기억에 남는 탐구 활동">
+      <h2>3. 가장 기억에 남는 탐구 활동</h2>
+      <div class="row2">
+        <div class="fld"><label class="lbl" for="act">활동<em>*</em></label><select id="act" data-k="act"></select></div>
+        <div class="fld" id="actEtcWrap"><label class="lbl" for="actEtc">활동 이름<span>목록에 없을 때</span></label><input type="text" id="actEtc" data-k="actEtc" maxlength="40" placeholder="직접 쓰기"></div>
+      </div>
+      <div class="fld"><span class="lbl">내가 맡은 역할<em>*</em><span>여러 개 고를 수 있어요</span></span><div class="chips" data-chips="roles"></div></div>
+      <div class="row2 fill">
+        <div class="fld fill"><label class="lbl" for="did">내가 직접 한 일<em>*</em><span>순서대로</span></label>
+          <textarea id="did" data-k="did" data-min="20" placeholder="예) 전등을 태양, 공을 달로 정하고 공을 한 칸씩 옮기며 내 눈에 보이는 밝은 부분을 표에 그렸다. 모양이 이상할 때는 공 높이를 다시 맞추었다."></textarea></div>
+        <div class="fld fill"><label class="lbl" for="learned">결과와 알게 된 점<em>*</em></label>
+          <textarea id="learned" data-k="learned" data-min="15" placeholder="예) 달은 늘 절반만 햇빛을 받는데, 달의 위치에 따라 그 밝은 면이 우리에게 보이는 양이 달라진다는 것을 알았다."></textarea></div>
+      </div>
+    </section>
+
+    <!-- 4. 생각이 바뀐 순간 -->
+    <section class="step" data-title="생각이 바뀐 순간">
+      <h2>4. 생각이 바뀐 순간</h2>
+      <p class="lead">처음에 잘못 알고 있었거나 헷갈렸는데, 수업을 거치며 바로잡은 내용을 하나 적어 주세요.</p>
+      <div class="fld"><label class="lbl" for="mcTopic">관련 내용<em>*</em></label><select id="mcTopic" data-k="mcTopic" class="topicSel"></select></div>
+      <div class="row2 fill">
+        <div class="fld fill"><label class="lbl" for="before">처음 생각<em>*</em></label>
+          <textarea id="before" data-k="before" data-min="10" placeholder="예) 달의 모양이 바뀌는 까닭은 지구의 그림자가 달을 가리기 때문이라고 생각했다."></textarea></div>
+        <div class="fld fill"><label class="lbl" for="after">바뀐 생각<em>*</em></label>
+          <textarea id="after" data-k="after" data-min="10" placeholder="예) 달이 공전하면서 햇빛을 받는 면 가운데 지구에서 보이는 부분이 달라지기 때문이다. 지구 그림자가 달을 가리는 것은 월식이다."></textarea></div>
+      </div>
+      <div class="fld"><span class="lbl">생각이 바뀐 계기<em>*</em></span><div class="chips" data-chips="cause"></div></div>
+    </section>
+
+    <!-- 5. 서술형 돌아보기 -->
+    <section class="step" data-title="서술형 돌아보기">
+      <h2>5. 서술형 답안 돌아보기</h2>
+      <p class="lead">돌려받은 서술형 답안지를 보며 한 문항을 골라 주세요. 만점을 받은 문항이라면 더 정확하게 고칠 점을 적어도 좋아요.</p>
+      <div class="fld"><label class="lbl" for="essay">문항<em>*</em></label><select id="essay" data-k="essay"></select></div>
+      <div class="row2 fill">
+        <div class="fld fill"><label class="lbl" for="essayGap">채점 결과를 보고 알게 된 부족한 점<em>*</em></label>
+          <textarea id="essayGap" data-k="essayGap" data-min="15" placeholder="예) 결론만 쓰고 까닭을 쓰지 않았다. '지구가 자전하기 때문'이라는 원인을 빠뜨렸다."></textarea></div>
+        <div class="fld fill"><label class="lbl" for="essayFix">지금 다시 쓴다면<em>*</em></label>
+          <textarea id="essayFix" data-k="essayFix" data-min="15" placeholder="고친 답을 문장으로 써 보세요."></textarea></div>
+      </div>
+    </section>
+
+    <!-- 6. 스스로 더 알아본 것 -->
+    <section class="step" data-title="스스로 더 알아본 것">
+      <h2>6. 수업 뒤 스스로 더 알아본 것<small>선택</small></h2>
+      <label class="agree" style="font-weight:400"><input type="checkbox" id="extNone" data-k="extNone"> 따로 더 알아본 것은 없어요</label>
+      <div class="grow" id="extWrap">
+        <div class="row2">
+          <div class="fld"><label class="lbl" for="extTopic">궁금했던 것</label><input type="text" id="extTopic" data-k="extTopic" maxlength="60" placeholder="예) 개기 월식 때 달이 붉게 보이는 까닭"></div>
+          <div class="fld"><label class="lbl" for="extSrc">찾아본 자료 이름</label><input type="text" id="extSrc" data-k="extSrc" maxlength="80" placeholder="책 제목, 기사 제목, 기관 누리집 이름"></div>
+        </div>
+        <div class="fld"><span class="lbl">알아본 방법</span><div class="chips" data-chips="method"></div></div>
+        <div class="fld fill"><label class="lbl" for="extLearn">알게 된 점과 수업 내용의 연결</label>
+          <textarea id="extLearn" data-k="extLearn" placeholder="예) 햇빛이 지구 대기를 지나며 굴절되고 파란빛은 흩어져, 붉은빛이 지구 그림자 속의 달까지 닿는다는 것을 알았다. 수업에서 배운 월식의 위치 관계와 연결된다."></textarea></div>
+        <p class="box-warn">학원 수업, 학교 밖 대회·인증 시험 내용은 적지 않아요.</p>
+      </div>
+    </section>
+
+    <!-- 7. 함께 배우기 -->
+    <section class="step" data-title="함께 배우기">
+      <h2>7. 수업 참여와 협력</h2>
+      <div class="fld"><span class="lbl">2학기에 내가 실제로 한 것<em>*</em><span>해당하는 것을 모두 고르세요</span></span><div class="chips" data-chips="acts"></div></div>
+      <div class="fld fill"><label class="lbl" for="scene">위에서 고른 것 가운데 한 장면을 구체적으로<em>*</em></label>
+        <textarea id="scene" data-k="scene" data-min="20" placeholder="예) 생물 분류 활동에서 우리 모둠이 미역을 식물계로 분류하려고 할 때, 기관이 발달하지 않았으니 원생생물계라고 근거를 들어 말했고 모둠이 순서도를 고쳤다."></textarea></div>
+      <div class="fld"><label class="lbl" for="next">다음 과학 시간에 더 노력할 점<em>*</em></label><input type="text" id="next" data-k="next" maxlength="80" data-min="5" placeholder="예) 실험 결과를 기록할 때 단위와 측정 시각까지 적기"></div>
+    </section>
+
+    <!-- 8. 확인·제출 -->
+    <section class="step" data-title="확인하고 제출하기">
+      <h2>8. 확인하고 제출하기</h2>
+      <div class="card"><div class="lbl" style="margin-bottom:6px">빠진 곳이 없는지 확인하세요</div><div class="check" id="checkList"></div></div>
+      <div class="card" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:center">
+        <label class="agree"><input type="checkbox" id="honest" data-k="honest"> 내가 실제로 한 일과 생각만 적었습니다.</label>
+        <p class="note">제출한 뒤에도 고쳐서 다시 제출할 수 있어요. 마지막에 제출한 내용이 저장됩니다.</p>
+        <button type="button" class="btn" id="submitBtn" style="align-self:flex-start;padding:12px 28px">제출하기</button>
+      </div>
+    </section>
+
+    <!-- 9. 완료 -->
+    <section class="step" data-title="제출 완료">
+      <div class="done">
+        <div class="big">제출했어요</div>
+        <div id="doneText"></div>
+        <p class="note">친구가 이 기기를 이어서 쓴다면 아래 버튼을 눌러 주세요.</p>
+        <div><button type="button" class="btn ghost" id="editAgain">내 설문 다시 고치기</button> <button type="button" class="btn" id="resetAll">새로 시작</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="nav" id="nav">
+    <button type="button" class="btn ghost" id="prevBtn">이전</button>
+    <div class="msg" id="msg"></div>
+    <button type="button" class="btn" id="nextBtn">다음</button>
+  </footer>
+</div>
+
+<script>
+/* ───────── 설문 구성 (선생님이 고치는 곳) ───────── */
+const SURVEY = {
+  id: "jagi2026-2",
+  title: "2학기 과학 돌아보기",
+  levels: ["아직 어려워요", "자료를 보면 알아요", "혼자 문제를 풀 수 있어요", "친구에게 설명할 수 있어요"],
+  units: [
+    { name: "생물의 다양성", short: "생물\n다양성", topics: ["생물다양성과 변이", "생물의 분류 (종·분류 단계·5계)", "생물다양성 보전"] },
+    { name: "태양계", short: "태양계", topics: ["태양계 행성의 특징", "태양의 표면·대기와 태양 활동", "천체 망원경과 천체 관측"] },
+    { name: "지구와 달의 운동", short: "지구와\n달", topics: ["지구 자전과 일주 운동", "지구 공전과 연주 운동", "달의 위상 변화", "일식과 월식"] }
+  ],
+  activities: {
+    "생물의 다양성": ["주변 생물의 변이 관찰하기", "분류 기준 세우고 순서도로 5계 분류하기", "생물다양성 보전 방안 조사·토의"],
+    "태양계": ["행성의 특징 비교하기", "태양 표면·흑점 관찰하기", "천체 망원경 다루기·천체 관측", "행성 역행 가상 실험 (천동설·지동설)"],
+    "지구와 달의 운동": ["별의 일주 운동 사진·자료 분석", "연주 운동·황도 12궁 모형 활동", "달의 위상 변화 모형 실험", "일식·월식 모형 실험"]
+  },
+  essays: ["서술형 1번", "서술형 2번", "서술형 3번", "서술형 4번", "서술형 5번"],
+  roles: ["실험·관찰 수행", "측정·기록", "자료 조사", "모형·도구 만들기", "결과 정리·그래프", "발표", "모둠 진행", "혼자 수행"],
+  cause: ["실험·모형 활동", "교과서·자료·영상", "친구의 설명", "선생님의 질문·설명", "문제 풀이·평가", "직접 관측"],
+  method: ["책", "기사·과학 잡지", "영상", "누리집", "직접 관측", "직접 실험·관찰"],
+  acts: ["모둠에서 내 의견과 근거를 말했다", "친구의 질문에 설명해 주었다", "모르는 것을 질문했다", "실험 안전 수칙과 역할을 지켰다",
+         "관찰·측정 결과를 빠짐없이 기록했다", "활동지·과제를 기한 안에 냈다", "모둠 결과를 정리하거나 발표했다", "다른 모둠 결과와 비교해 보았다"]
+};
+/* ───────────────────────────────────────────── */
+
+const DRAFT_KEY = SURVEY.id + ":draft";
+const DRAFT_HOURS = 12;
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const steps = $$(".step");
+const LAST_INPUT = steps.length - 3;          // 8번(확인) 앞까지가 입력 단계
+const CONFIRM = steps.length - 2, DONE = steps.length - 1;
+let cur = 0;
+let d = {};                                  // 응답 데이터
+const topics = [];
+SURVEY.units.forEach(u => u.topics.forEach(t => topics.push({ unit: u.name, t })));
+
+/* 화면 구성 */
+document.title = SURVEY.title + " · 1학년 자기평가";
+$("#appTitle").textContent = SURVEY.title;
+(function buildTable() {
+  let h = '<thead><tr><th colspan="2" class="tc">내용</th>' +
+    SURVEY.levels.map((l, i) => `<th>${"①②③④"[i]}<small><br>${l}</small></th>`).join("") + "</tr></thead><tbody>";
+  let n = 0;
+  SURVEY.units.forEach(u => {
+    u.topics.forEach((t, j) => {
+      h += `<tr data-lv="${n}">` + (j === 0 ? `<td class="u" rowspan="${u.topics.length}">${esc(u.short).replace(/\n/g, "<br>")}</td>` : "") +
+        `<td class="t">${esc(t)}</td>` +
+        SURVEY.levels.map((l, k) => `<td class="c"><label class="dot" title="${l}"><input type="radio" name="lv${n}" value="${k + 1}" data-k="lv${n}" aria-label="${esc(t)} ${l}"><span></span></label></td>`).join("") + "</tr>";
+      n++;
+    });
+  });
+  $("#lvTable").innerHTML = h + "</tbody>";
+})();
+$$(".topicSel").forEach(sel => {
+  let h = '<option value="">고르세요</option>';
+  SURVEY.units.forEach(u => { h += `<optgroup label="${esc(u.name)}">` + u.topics.map(t => `<option>${esc(t)}</option>`).join("") + "</optgroup>"; });
+  sel.innerHTML = h;
+});
+(function () {
+  let h = '<option value="">고르세요</option>';
+  Object.keys(SURVEY.activities).forEach(k => { h += `<optgroup label="${esc(k)}">` + SURVEY.activities[k].map(a => `<option>${esc(a)}</option>`).join("") + "</optgroup>"; });
+  $("#act").innerHTML = h + '<option value="기타">기타 (직접 쓰기)</option>';
+  $("#essay").innerHTML = '<option value="">고르세요</option>' + SURVEY.essays.map(e => `<option>${esc(e)}</option>`).join("");
+})();
+$$("[data-chips]").forEach(box => {
+  const key = box.dataset.chips;
+  box.innerHTML = SURVEY[key].map(v => `<button type="button" class="chip" aria-pressed="false" data-v="${esc(v)}">${esc(v)}</button>`).join("");
+  box.addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b || b.disabled) return;
+    const on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", on);
+    d[key] = $$(".chip", box).filter(x => x.getAttribute("aria-pressed") === "true").map(x => x.dataset.v);
+    save(); clearMsg();
+  });
+});
+
+/* 입력 → 데이터 */
+document.addEventListener("input", e => {
+  const el = e.target; const k = el.dataset && el.dataset.k; if (!k) return;
+  if (el.type === "checkbox") d[k] = el.checked;
+  else if (el.type === "radio") { if (el.checked) d[k] = el.value; }
+  else d[k] = el.value;
+  if (k === "sid") { el.value = el.value.replace(/\D/g, "").slice(0, 5); d.sid = el.value; }
+  if (k === "act") toggleEtc();
+  if (k === "extNone") toggleExt();
+  if (/^lv\d+$/.test(k)) { const tr = el.closest("tr"); if (tr) tr.classList.remove("miss"); }
+  save(); clearMsg(); updateWho();
+});
+document.addEventListener("change", e => { if (e.target.matches("select,input[type=radio],input[type=checkbox]")) e.target.dispatchEvent(new Event("input", { bubbles: true })); }, true);
+
+function fill() {
+  $$("[data-k]").forEach(el => {
+    const v = d[el.dataset.k];
+    if (el.type === "checkbox") el.checked = !!v;
+    else if (el.type === "radio") el.checked = (v === el.value);
+    else el.value = v == null ? "" : v;
+  });
+  $$("[data-chips]").forEach(box => {
+    const arr = d[box.dataset.chips] || [];
+    $$(".chip", box).forEach(b => b.setAttribute("aria-pressed", arr.includes(b.dataset.v)));
+  });
+  toggleEtc(); toggleExt(); updateWho();
+}
+function toggleEtc() { $("#actEtcWrap").classList.toggle("hide", d.act !== "기타"); }
+function toggleExt() {
+  const off = !!d.extNone;
+  $$("#extWrap input, #extWrap textarea").forEach(x => x.disabled = off);
+  $$("#extWrap .chip").forEach(x => x.disabled = off);
+  $("#extWrap").style.opacity = off ? .45 : 1;
+}
+function updateWho() { $("#who").textContent = (d.sid || d.name) ? `${d.sid || ""} ${d.name || ""}`.trim() : ""; }
+
+/* 단계 이동 */
+function show(i) {
+  cur = i;
+  steps.forEach((s, j) => s.classList.toggle("on", j === i));
+  $("#progFill").style.width = Math.round(Math.min(i, CONFIRM) / CONFIRM * 100) + "%";
+  $("#prevBtn").disabled = i === 0;
+  $("#nav").classList.toggle("hide", i === DONE);
+  $("#nextBtn").classList.toggle("hide", i >= CONFIRM);
+  $("#nextBtn").textContent = i === 0 ? "시작하기" : "다음";
+  if (i === CONFIRM) renderCheck();
+  $("#stage").scrollTop = 0;
+  clearMsg();
+  if (i > 0 && i < DONE) { d._step = i; save(); }
+}
+$("#prevBtn").onclick = () => { if (cur > 0) show(cur - 1); };
+$("#nextBtn").onclick = () => {
+  const bad = check(cur);
+  if (bad) { msg(bad); return; }
+  show(cur + 1);
+};
+
+const len = v => String(v || "").replace(/\s/g, "").length;
+function needText(k, label, min) { return len(d[k]) < min ? `${label}을(를) 조금 더 구체적으로 써 주세요. (${min}자 이상)` : ""; }
+function check(i) {
+  switch (i) {
+    case 0:
+      if (!/^(1(0[1-9]|1[0-9])(0[1-9]|[1-3][0-9]|40)|99999)$/.test(d.sid || "")) return "학번 다섯 자리를 확인하세요. 예) 1반 3번 → 10103";
+      if (len(d.name) < 2) return "이름을 써 주세요.";
+      return "";
+    case 1: {
+      const miss = topics.map((_, n) => n).filter(n => !d["lv" + n]);
+      $$("#lvTable tr[data-lv]").forEach(tr => tr.classList.toggle("miss", miss.includes(+tr.dataset.lv)));
+      return miss.length ? `고르지 않은 내용이 ${miss.length}개 있어요.` : "";
+    }
+    case 2:
+      if (!d.best) return "가장 자신 있는 내용을 고르세요.";
+      if (!d.hard) return "아직 어려운 내용을 고르세요.";
+      return needText("bestWhy", "근거", 15) || needText("hardWhy", "어려운 까닭과 해결하려고 한 일", 15);
+    case 3:
+      if (!d.act) return "활동을 고르세요.";
+      if (d.act === "기타" && len(d.actEtc) < 2) return "활동 이름을 써 주세요.";
+      if (!(d.roles || []).length) return "맡은 역할을 하나 이상 고르세요.";
+      return needText("did", "직접 한 일", 20) || needText("learned", "알게 된 점", 15);
+    case 4:
+      if (!d.mcTopic) return "관련 내용을 고르세요.";
+      if (needText("before", "처음 생각", 10)) return needText("before", "처음 생각", 10);
+      if (needText("after", "바뀐 생각", 10)) return needText("after", "바뀐 생각", 10);
+      return (d.cause || []).length ? "" : "생각이 바뀐 계기를 하나 이상 고르세요.";
+    case 5:
+      if (!d.essay) return "문항을 고르세요.";
+      return needText("essayGap", "부족한 점", 15) || needText("essayFix", "고친 답", 15);
+    case 6:
+      if (d.extNone) return "";
+      if (len(d.extTopic) + len(d.extLearn) === 0) return "더 알아본 것이 없다면 위의 '없어요'에 표시하세요.";
+      if (len(d.extTopic) < 2) return "궁금했던 것을 써 주세요.";
+      return needText("extLearn", "알게 된 점", 15);
+    case 7:
+      if (!(d.acts || []).length) return "실제로 한 것을 하나 이상 고르세요.";
+      return needText("scene", "장면", 20) || needText("next", "노력할 점", 5);
+  }
+  return "";
+}
+const STEP_NAMES = ["학번·이름", "단원별 이해도", "자신 있는 것·어려운 것", "기억에 남는 활동", "생각이 바뀐 순간", "서술형 돌아보기", "더 알아본 것", "참여와 협력"];
+function renderCheck() {
+  $("#checkList").innerHTML = STEP_NAMES.map((n, i) => {
+    const ok = !check(i);
+    return `<div class="${ok ? "y" : ""}">${i ? i + ". " : ""}${n}${ok ? "" : " — 확인 필요"}</div>`;
+  }).join("");
+  $$("#lvTable tr").forEach(tr => tr.classList.remove("miss"));
+}
+
+/* 제출 */
+function payload() {
+  const F = [];
+  const add = (label, v) => F.push({ label, v: Array.isArray(v) ? v.join(", ") : (v == null ? "" : String(v)) });
+  topics.forEach((t, n) => add(`이해도(1~4): ${t.t}`, d["lv" + n] || ""));
+  add("자신 있는 내용", d.best); add("자신 있는 근거", d.bestWhy);
+  add("어려운 내용", d.hard); add("어려운 까닭과 노력", d.hardWhy);
+  add("기억에 남는 활동", d.act === "기타" ? "기타: " + (d.actEtc || "") : d.act);
+  add("맡은 역할", d.roles || []); add("직접 한 일", d.did); add("결과와 알게 된 점", d.learned);
+  add("생각 변화: 관련 내용", d.mcTopic); add("처음 생각", d.before); add("바뀐 생각", d.after); add("바뀐 계기", d.cause || []);
+  add("서술형 문항", d.essay); add("서술형: 부족한 점", d.essayGap); add("서술형: 다시 쓴 답", d.essayFix);
+  add("더 알아본 것", d.extNone ? "없음" : (d.extTopic || ""));
+  add("더 알아본 방법", d.extNone ? "" : (d.method || [])); add("자료 이름", d.extNone ? "" : d.extSrc); add("알게 된 점·수업 연결", d.extNone ? "" : d.extLearn);
+  add("참여 행동", d.acts || []); add("참여 장면", d.scene); add("더 노력할 점", d.next);
+  add("사실 확인", d.honest ? "예" : "");
+  return { action: "submit", survey: SURVEY.id, sid: d.sid, name: String(d.name || "").replace(/\s+/g, ""), fields: F };
+}
+$("#submitBtn").onclick = async () => {
+  for (let i = 0; i <= LAST_INPUT; i++) { const b = check(i); if (b) { show(i); msg(b); return; } }
+  if (!d.honest) { msg("맨 위 확인 칸에 표시해 주세요."); return; }
+  const url = (typeof SCRIPT_URL === "string") ? SCRIPT_URL.trim() : "";
+  if (!/^https:\/\/script\.google\.com\//.test(url)) { msg("아직 제출 서버가 연결되지 않았어요. 선생님께 알려 주세요. (작성 내용은 이 기기에 저장되어 있어요)"); return; }
+  const btn = $("#submitBtn"); btn.disabled = true; btn.textContent = "제출 중...";
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload()) });
+    const res = await r.json();
+    if (res.ok) {
+      $("#doneText").innerHTML = `${esc(d.sid)} ${esc(d.name)} · ${esc(res.time || "")}<br>제출 ${res.count || 1}회째`;
+      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+      show(DONE);
+    } else msg(res.message || "제출하지 못했어요. 다시 눌러 주세요.");
+  } catch (e) {
+    msg("서버에 연결하지 못했어요. 와이파이를 확인하고 다시 눌러 주세요.");
+  }
+  btn.disabled = false; btn.textContent = "제출하기";
+};
+$("#editAgain").onclick = () => { save(); show(1); };
+$("#resetAll").onclick = () => { d = {}; try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} fill(); show(0); };
+
+/* 임시 저장 (같은 기기·같은 브라우저) */
+function save() {
+  if (!d.sid && !d.name) return;
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(Object.assign({}, d, { _ts: Date.now() }))); } catch (e) {}
+}
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY); if (!raw) return null;
+    const o = JSON.parse(raw);
+    if (!o._ts || Date.now() - o._ts > DRAFT_HOURS * 3600e3) { localStorage.removeItem(DRAFT_KEY); return null; }
+    return o;
+  } catch (e) { return null; }
+}
+const draft = loadDraft();
+if (draft) {
+  $("#draftBox").classList.add("on");
+  $("#draftText").textContent = `이 기기에 쓰다 만 설문이 있어요 (학번 ${draft.sid || "미입력"}). 내 것이 맞으면 이어 쓰세요.`;
+  $("#draftLoad").onclick = () => { d = draft; delete d._ts; fill(); $("#draftBox").classList.remove("on"); show(Math.min(d._step || 1, CONFIRM)); };
+  $("#draftNew").onclick = () => { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} $("#draftBox").classList.remove("on"); d = {}; fill(); };
+}
+
+function msg(t) { const m = $("#msg"); m.className = "msg"; m.textContent = t; }
+function clearMsg() { $("#msg").textContent = ""; }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+
+fill(); show(0);
+</script>
+</body>
+</html>
