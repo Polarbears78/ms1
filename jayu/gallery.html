@@ -125,10 +125,16 @@ td.err{color:var(--mute);font-size:15px}
 <div id="settings" class="modal" role="dialog" aria-modal="true" aria-labelledby="sh" hidden>
 <form id="sform" autocomplete="off">
 <h2 id="sh">설정</h2>
+<div id="sheetFields" hidden>
+<label class="fld">제출이 쌓이는 구글 시트 주소<input id="s_sheet" type="url" placeholder="https://docs.google.com/spreadsheets/d/…/edit"></label>
+<p class="tag">선생님의 Google 연결로 이 시트의 '제출' 탭과 드라이브의 포스터 이미지를 바로 읽습니다. 교사 키는 필요 없습니다.</p>
+</div>
+<div id="scriptFields">
 <label class="fld">제출 주소 (Apps Script 웹 앱 URL)<input id="s_url" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
 <label class="fld">교사 키<input id="s_key" type="password" placeholder="Apps Script의 '교사키_보기' 실행 로그에 나온 키"></label>
 <label class="chk"><input id="s_keep" type="checkbox" checked>이 컴퓨터에 기억</label>
 <p class="tag">키는 이 브라우저에만 저장되고, 제출 목록을 읽을 때만 함께 보냅니다. 여러 사람이 쓰는 컴퓨터라면 '기억'을 끄세요. 창을 닫으면 지워집니다.</p>
+</div>
 <p class="smsg" id="smsg" role="alert"></p>
 <div class="btns"><button class="btn main" type="submit">저장하고 불러오기</button><button class="btn" type="button" id="scancel">닫기</button><button class="linkbtn" type="button" id="sforget">이 컴퓨터에서 지우기</button></div>
 </form>
@@ -140,7 +146,9 @@ const $=i=>document.getElementById(i);
 const inArtifact=!!window.claude;
 const LS='poster-gallery-cfg-v1';
 const POLL=30000;
-let CFG=loadCfg(),DEMO=false;
+let CFG=loadCfg(),DEMO=false,MODE='script',MCP=null,unwatch=null;
+const SLS='poster-gallery-sheet-v1';
+let SHEET=(()=>{try{return localStorage.getItem(SLS)||''}catch(e){return ''}})()||String(window.POSTER_SHEET_ID||'').trim();
 let ITEMS=[],LIST=[],SIG='',BAN='',VIEW='grid',ALL=false,CUR=-1,lastOk=0;
 const IMG=new Map();
 
@@ -178,10 +186,71 @@ function getImg(id,urgent){
  return p;
 }
 function pump(){
- while(active<4&&queue.length){
+ while(active<(MODE==='sheet'?3:4)&&queue.length){
   const q=queue.shift();active++;
-  api({action:'img',id:q.id}).then(j=>q.res(j.data),q.rej).finally(()=>{active--;pump()});
+  (MODE==='sheet'?sheetImg(q.id):api({action:'img',id:q.id}).then(j=>j.data)).then(q.res,q.rej).finally(()=>{active--;pump()});
  }
+}
+
+/* ---------- 구글 시트 직접 읽기 (claude.ai에서 열 때, 선생님의 Google 연결 사용) ---------- */
+function sheetIdOf(v){const m=String(v||'').match(/\/d\/([-\w]{20,})/);return m?m[1]:(/^[-\w]{20,}$/.test(String(v||'').trim())?String(v).trim():'')}
+function payloadOf(r){
+ let p=r&&r.payload;
+ if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}
+ if(p&&typeof p==='object')return p;
+ for(const c of (r&&r.content)||[])if(c.type==='text'){try{return JSON.parse(c.text)}catch(e){}}
+ return null;
+}
+function parseKTime(s){
+ const m=String(s).match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*(오전|오후|AM|PM)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/i);
+ if(m){let h=+m[5];const ap=(m[4]||'').toUpperCase();if((ap==='오후'||ap==='PM')&&h<12)h+=12;if((ap==='오전'||ap==='AM')&&h===12)h=0;return new Date(+m[1],m[2]-1,+m[3],h,+m[6],+(m[7]||0)).getTime()}
+ const t=Date.parse(s);return isNaN(t)?0:t;
+}
+function parseSheet(values){
+ if(!Array.isArray(values)||values.length<2)return [];
+ const head=values[0].map(h=>String(h).trim()),col=n=>head.indexOf(n);
+ const C={time:col('제출 시각'),ban:col('반'),group:col('모둠'),kit:col('KIT'),title:col('포스터 제목'),m:col('측정'),r:col('기록'),a:col('분석'),iv:col('바꾼 것'),concl:col('결론'),evid:col('근거'),err:col('믿을 수 있을까'),img:col('포스터 이미지')};
+ return values.slice(1).map(r=>{
+  const g=k=>C[k]>=0?S(r[C[k]]):'';const m=g('img').match(/\/d\/([-\w]{20,})/);
+  return {id:m?m[1]:'',t:parseKTime(g('time')),ban:g('ban'),group:g('group'),kit:g('kit'),title:g('title'),m:g('m'),r:g('r'),a:g('a'),iv:g('iv'),concl:g('concl'),evid:g('evid'),err:g('err')};
+ }).filter(x=>x.ban||x.group);
+}
+function imgOf(r){
+ for(const c of (r&&r.content)||[]){
+  if(c.type==='image'&&c.data)return 'data:'+(c.mimeType||'image/jpeg')+';base64,'+c.data;
+  if(c.type==='resource'&&c.resource&&c.resource.blob)return 'data:'+(c.resource.mimeType||'image/jpeg')+';base64,'+c.resource.blob;
+ }
+ const p=payloadOf(r);
+ if(p){const b=p.content||p.data||p.base64||p.blob;if(typeof b==='string'&&b.length>100)return 'data:'+(p.mimeType||'image/jpeg')+';base64,'+b.replace(/\s/g,'')}
+ return null;
+}
+async function sheetImg(id){
+ const r=await MCP.callTool('Google Drive','download_file_content',{fileId:id});
+ const src=imgOf(r);if(!src)throw new Error('이미지를 읽지 못했습니다');return src;
+}
+const AUTH=['needs_reauth','server_not_connected','selection_required','server_not_found','not_granted','consent_required','not_in_manifest','blocked_by_policy','capability_disabled','user_changed'];
+function sheetError(err){
+ const code=err&&err.code;
+ if(AUTH.includes(code)){ITEMS=[];SIG='';fillBan();render();status('');showEmpty('Google 시트·드라이브 연결을 허용해야 제출물을 볼 수 있습니다. 새로고침을 누르면 다시 묻습니다.'+(code?' ('+code+')':''),false);return}
+ if(ITEMS.length){status('새로 고치지 못함 · '+fmtTime(lastOk)+' 기준');return}
+ status('');showEmpty('시트를 읽지 못했습니다. 시트 주소와 \'제출\' 탭이 있는지 확인해 주세요. ('+((err&&err.message)||code||'오류')+')',true);
+}
+function applyItems(items,stamp){
+ const sig=items.map(x=>x.id+x.t+x.ban+x.group).join();
+ lastOk=stamp||Date.now();
+ if(sig!==SIG){SIG=sig;ITEMS=items;fillBan();render()}
+ status(ITEMS.length+'건 · '+fmtTime(lastOk)+' 기준 · 구글 시트');
+}
+function startSheet(){
+ if(unwatch){try{unwatch()}catch(e){}unwatch=null}
+ if(!SHEET){status('');showEmpty('설정에서 제출이 쌓이는 구글 시트 주소를 넣어 주세요.',true);openSettings();return}
+ status('불러오는 중…');
+ try{
+  unwatch=MCP.watchTool('Google Sheets','get_values',{spreadsheetId:SHEET,range:'제출!A1:U3000'},ev=>{
+   if(ev.type==='data'){const p=payloadOf(ev.result);applyItems(parseSheet(p&&p.values),ev.result&&ev.result.cache&&ev.result.cache.storedAt)}
+   else sheetError(ev.error);
+  },{cache:{staleTime:15000,gcTime:600000},refetchInterval:30000});
+ }catch(e){sheetError(e)}
 }
 
 /* ---------- 데이터 ---------- */
@@ -268,13 +337,13 @@ async function load(quiet){
   else{status('');showEmpty(inArtifact?'이 화면에서는 제출 시트에 연결하지 못했습니다. GitHub에 올린 gallery.html에서 열어 주세요.':'불러오지 못했습니다. 인터넷 연결과 제출 주소를 확인해 주세요. ('+e.message+')',true)}
  }finally{loading=false}
 }
-setInterval(()=>{if(document.visibilityState==='visible'&&$('settings').hidden&&!DEMO)load(true)},POLL);
+setInterval(()=>{if(MODE==='script'&&document.visibilityState==='visible'&&$('settings').hidden&&!DEMO)load(true)},POLL);
 
 /* ---------- 조작 ---------- */
 $('ban').addEventListener('change',e=>{BAN=e.target.value;render()});
 document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>{VIEW=b.dataset.v;document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()}));
 $('all').addEventListener('change',e=>{ALL=e.target.checked;render()});
-$('refresh').addEventListener('click',()=>load(false));
+$('refresh').addEventListener('click',()=>{if(MODE==='sheet'){Promise.resolve(MCP.invalidate?MCP.invalidate('Google Sheets','get_values'):0).catch(()=>{}).then(startSheet)}else load(false)});
 $('gear').addEventListener('click',()=>openSettings());
 $('emptyGear').addEventListener('click',()=>openSettings());
 
@@ -282,13 +351,21 @@ function setInert(on){$('hdr').inert=on;$('main').inert=on;$('banner').inert=on}
 let lastFocus=null;
 function openSettings(m){
  lastFocus=document.activeElement;
+ $('sheetFields').hidden=MODE!=='sheet';$('scriptFields').hidden=MODE==='sheet';$('sforget').hidden=MODE==='sheet';
+ $('s_sheet').value=SHEET?'https://docs.google.com/spreadsheets/d/'+SHEET+'/edit':'';
  $('s_url').value=CFG.url;$('s_key').value=CFG.key;$('s_keep').checked=CFG.keep;$('smsg').textContent=m||'';
  $('settings').hidden=false;setInert(true);$('viewer').inert=true;
- (CFG.url?$('s_key'):$('s_url')).focus();
+ (MODE==='sheet'?$('s_sheet'):(CFG.url?$('s_key'):$('s_url'))).focus();
 }
 function closeSettings(){$('settings').hidden=true;$('viewer').inert=false;setInert(!$('viewer').hidden);if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('sform').addEventListener('submit',e=>{
  e.preventDefault();
+ if(MODE==='sheet'){
+  const id=sheetIdOf($('s_sheet').value);
+  if(!id){$('smsg').textContent='구글 시트 주소(https://docs.google.com/spreadsheets/d/…)를 넣어 주세요.';return}
+  SHEET=id;try{localStorage.setItem(SLS,id)}catch(e){}
+  IMG.clear();SIG='';ITEMS=[];closeSettings();startSheet();return;
+ }
  const url=$('s_url').value.trim(),key=$('s_key').value.trim();
  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){$('smsg').textContent='제출 주소는 https://script.google.com/macros/s/…/exec 형식이어야 합니다.';return}
  if(!key){$('smsg').textContent='교사 키를 넣어 주세요.';return}
@@ -359,6 +436,10 @@ document.querySelectorAll('#tseg button').forEach(b=>b.addEventListener('click',
 
 /* ---------- 시작 ---------- */
 (async()=>{
+ if(window.claude&&typeof window.claude.use==='function'){
+  try{MCP=await Promise.race([window.claude.use('mcp'),new Promise(r=>setTimeout(()=>r(null),8000))])}catch(e){MCP=null}
+ }
+ if(MCP){MODE='sheet';startSheet();return}
  if(!(CFG.url&&CFG.key)){
   try{const r=await fetch('demo/items.json',{cache:'no-store'});if(r.ok&&Array.isArray(await r.json()))DEMO=true}catch(e){}
  }
