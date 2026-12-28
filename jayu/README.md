@@ -2,15 +2,16 @@
 
 Pico 2 W 측정 키트로 저장한 CSV를 학생이 태블릿에서 그래프로 그리고, 한 장짜리 탐구 포스터를 써서 제출합니다.
 
-- 학생용: https://polarbears78.github.io/ms1/jayu/poster.html
+- 학생용(습도 탐구): https://polarbears78.github.io/ms1/jayu/poster.html
+- 학생용(밝기 탐구): https://polarbears78.github.io/ms1/jayu/poster.html?t=light
 - 교사용 갤러리: https://polarbears78.github.io/ms1/jayu/gallery.html (교사 키 필요)
 
 ## 파일
 
 | 파일 | 용도 |
 |---|---|
-| `poster.html` | 학생 화면. ① CSV 그래프 → ② 포스터 쓰기 → ③ 확인·제출 (스크롤 없이 한 화면) |
-| `gallery.html` | 교사 화면. 반별 최신 포스터, 크게 보기(발표 타이머·리모컨 넘기기), 결론 비교 표 |
+| `poster.html` | 학생 화면. ① CSV 그래프 → ② 포스터 쓰기 → ③ 확인·제출. `?t=light`를 붙이면 밝기 탐구용(평균 비교 막대그래프, 예시 문구)으로 열림 |
+| `gallery.html` | 교사 화면. 주제·반별 최신 포스터, 크게 보기(발표 타이머·리모컨 넘기기), 결론 비교 표 |
 | `poster-config.js` | Apps Script 웹 앱 주소 (`POSTER_SUBMIT_URL`). 비워 두면 학생은 이미지 저장만 가능 |
 | `Code.gs` | 제출 저장(시트 + 드라이브 이미지)과 갤러리 읽기 서버 코드. 다른 단원 스크립트와 별도 |
 

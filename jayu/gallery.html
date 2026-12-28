@@ -43,6 +43,7 @@ main{flex:1;min-height:0;overflow:auto;padding:14px 20px 18px}
 </style>
 <header id="hdr">
 <h1>탐구 포스터 갤러리</h1>
+<label class="sel">주제<select id="topic" aria-label="탐구 주제 고르기"></select></label>
 <label class="sel">반<select id="ban" aria-label="반 고르기"></select></label>
 <div class="seg" id="views" role="group" aria-label="보기 방식"><button data-v="grid" aria-pressed="true">포스터</button><button data-v="table" aria-pressed="false">결론 비교</button></div>
 <label class="chk"><input type="checkbox" id="all">이전 제출도 보기</label>
@@ -149,7 +150,7 @@ const POLL=30000;
 let CFG=loadCfg(),DEMO=false,MODE='script',MCP=null,unwatch=null;
 const SLS='poster-gallery-sheet-v1';
 let SHEET=(()=>{try{return localStorage.getItem(SLS)||''}catch(e){return ''}})()||String(window.POSTER_SHEET_ID||'').trim();
-let ITEMS=[],LIST=[],SIG='',BAN='',VIEW='grid',ALL=false,CUR=-1,lastOk=0;
+let ITEMS=[],LIST=[],SIG='',BAN='',TOP='',VIEW='grid',ALL=false,CUR=-1,lastOk=0;
 const IMG=new Map();
 
 function loadCfg(){
@@ -209,10 +210,10 @@ function parseKTime(s){
 function parseSheet(values){
  if(!Array.isArray(values)||values.length<2)return [];
  const head=values[0].map(h=>String(h).trim()),col=n=>head.indexOf(n);
- const C={time:col('제출 시각'),ban:col('반'),group:col('모둠'),kit:col('KIT'),title:col('포스터 제목'),m:col('측정'),r:col('기록'),a:col('분석'),iv:col('바꾼 것'),concl:col('결론'),evid:col('근거'),err:col('믿을 수 있을까'),img:col('포스터 이미지')};
+ const C={time:col('제출 시각'),ban:col('반'),group:col('모둠'),kit:col('KIT'),title:col('포스터 제목'),m:col('측정'),r:col('기록'),a:col('분석'),iv:col('바꾼 것'),concl:col('결론'),evid:col('근거'),err:col('믿을 수 있을까'),img:col('포스터 이미지'),topic:col('그래프 값')};
  return values.slice(1).map(r=>{
   const g=k=>C[k]>=0?S(r[C[k]]):'';const m=g('img').match(/\/d\/([-\w]{20,})/);
-  return {id:m?m[1]:'',t:parseKTime(g('time')),ban:g('ban'),group:g('group'),kit:g('kit'),title:g('title'),m:g('m'),r:g('r'),a:g('a'),iv:g('iv'),concl:g('concl'),evid:g('evid'),err:g('err')};
+  return {id:m?m[1]:'',t:parseKTime(g('time')),ban:g('ban'),group:g('group'),kit:g('kit'),title:g('title'),m:g('m'),r:g('r'),a:g('a'),iv:g('iv'),concl:g('concl'),evid:g('evid'),err:g('err'),topic:topicOf(g('topic'))};
  }).filter(x=>x.ban||x.group);
 }
 function imgOf(r){
@@ -236,7 +237,7 @@ function sheetError(err){
  status('');showEmpty('시트를 읽지 못했습니다. 시트 주소와 \'제출\' 탭이 있는지 확인해 주세요. ('+((err&&err.message)||code||'오류')+')',true);
 }
 function applyItems(items,stamp){
- const sig=items.map(x=>x.id+x.t+x.ban+x.group).join();
+ const sig=items.map(x=>x.id+x.t+x.topic+x.ban+x.group).join();
  lastOk=stamp||Date.now();
  if(sig!==SIG){SIG=sig;ITEMS=items;fillBan();render()}
  status(ITEMS.length+'건 · '+fmtTime(lastOk)+' 기준 · 구글 시트');
@@ -258,13 +259,14 @@ const pad2=n=>String(n).padStart(2,'0');
 function fmtTime(t){const d=new Date(t);if(isNaN(d))return '';return (d.getMonth()+1)+'. '+d.getDate()+'. '+pad2(d.getHours())+':'+pad2(d.getMinutes())}
 function numSort(a,b){const x=parseFloat(a),y=parseFloat(b);return (isFinite(x)&&isFinite(y)&&x!==y)?x-y:String(a).localeCompare(String(b),'ko')}
 const S=v=>v==null?'':String(v).trim();
+function topicOf(v){return /밝기/.test(String(v||''))?'밝기':'습도'}
 function norm(x){
- return {id:S(x.fileId),t:new Date(x.time).getTime()||0,ban:S(x.ban),group:S(x.group),kit:S(x.kit),title:S(x.title),
+ return {topic:topicOf(x.variable),id:S(x.fileId),t:new Date(x.time).getTime()||0,ban:S(x.ban),group:S(x.group),kit:S(x.kit),title:S(x.title),
   m:S(x.m),r:S(x.r),a:S(x.a),iv:S(x.iv),concl:S(x.concl),evid:S(x.evid),err:S(x.err)};
 }
-function groupKey(x){return x.ban+'|'+x.group}
+function groupKey(x){return x.topic+'|'+x.ban+'|'+x.group}
 function visible(){
- let xs=ITEMS.filter(x=>x.ban===BAN);
+ let xs=ITEMS.filter(x=>x.topic===TOP&&x.ban===BAN);
  const cnt={};xs.forEach(x=>{cnt[groupKey(x)]=(cnt[groupKey(x)]||0)+1});
  const latest={};xs.forEach(x=>{const k=groupKey(x);if(!latest[k]||latest[k].t<x.t)latest[k]=x});
  if(!ALL)xs=Object.values(latest);
@@ -309,8 +311,16 @@ function render(){
 }
 function showEmpty(t,gear){$('emptyText').textContent=t;$('emptyGear').hidden=!gear;$('empty').hidden=false;$('grid').hidden=true;$('tbl').hidden=true}
 function fillBan(){
- const bans=[...new Set(ITEMS.map(x=>x.ban))].sort(numSort);
- if(!bans.includes(BAN)){const last=ITEMS.reduce((a,b)=>!a||b.t>a.t?b:a,null);BAN=last?last.ban:''}
+ const latest=xs=>xs.reduce((a,b)=>!a||b.t>a.t?b:a,null);
+ const tops=[...new Set(ITEMS.map(x=>x.topic))].sort();
+ if(!tops.includes(TOP)){const l=latest(ITEMS);TOP=l?l.topic:''}
+ const ts=$('topic');ts.textContent='';
+ tops.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t+' 탐구';ts.append(o)});
+ if(!tops.length){const o=document.createElement('option');o.textContent='-';ts.append(o)}
+ ts.value=TOP;
+ const inTop=ITEMS.filter(x=>x.topic===TOP);
+ const bans=[...new Set(inTop.map(x=>x.ban))].sort(numSort);
+ if(!bans.includes(BAN)){const l=latest(inTop);BAN=l?l.ban:''}
  const sel=$('ban');sel.textContent='';
  bans.forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b+'반';sel.append(o)});
  if(!bans.length){const o=document.createElement('option');o.textContent='-';sel.append(o)}
@@ -341,6 +351,7 @@ setInterval(()=>{if(MODE==='script'&&document.visibilityState==='visible'&&$('se
 
 /* ---------- 조작 ---------- */
 $('ban').addEventListener('change',e=>{BAN=e.target.value;render()});
+$('topic').addEventListener('change',e=>{TOP=e.target.value;fillBan();render()});
 document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>{VIEW=b.dataset.v;document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()}));
 $('all').addEventListener('change',e=>{ALL=e.target.checked;render()});
 $('refresh').addEventListener('click',()=>{if(MODE==='sheet'){Promise.resolve(MCP.invalidate?MCP.invalidate('Google Sheets','get_values'):0).catch(()=>{}).then(startSheet)}else load(false)});

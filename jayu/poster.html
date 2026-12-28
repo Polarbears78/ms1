@@ -59,7 +59,11 @@ section{flex:1;min-height:0}
 #box{position:relative;border:2px solid var(--line);border-radius:14px;min-height:0;overflow:hidden}
 #box.drag{border:2px dashed var(--acc)}
 #cv{display:block;width:100%;height:100%}
-.side{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.side{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+.side>*{flex-shrink:0}
+.segrow{display:flex;flex-wrap:wrap;gap:6px}
+.segrow .seg{flex:1 1 auto}
+.drop.compact span{display:none}
 .drop{display:block;border:2px dashed var(--acc);border-radius:14px;padding:8px 14px;background:var(--card);cursor:pointer}
 .drop b{display:block;font-size:18px;color:var(--acc)}
 .drop span{font-size:14px;color:var(--mute)}
@@ -89,8 +93,9 @@ td.up{color:#c4241d}td.down{color:#0a5cff}
 <div class="side">
 <label class="drop" id="drop" for="file"><b>CSV 파일 넣기</b><span>측정 페이지에서 저장한 CSV를 고르세요. 여러 개를 고르면 한 그래프에 겹쳐 그립니다.</span></label>
 <input type="file" id="file" accept=".csv,text/csv,text/plain" multiple hidden>
-<div class="seg" id="vars" role="group" aria-label="그래프로 볼 값"><button data-k="rh" aria-pressed="true">습도</button><button data-k="td" aria-pressed="false">기온</button><button data-k="ti" aria-pressed="false">내장 온도</button><button data-k="lt" aria-pressed="false">밝기</button></div>
-<p class="tag" id="sampleTag">지금 보이는 두 선은 예시입니다. 파일을 넣으면 바뀝니다.</p>
+<div class="segrow"><div class="seg" id="vars" role="group" aria-label="그래프로 볼 값"><button data-k="rh" aria-pressed="true">습도</button><button data-k="td" aria-pressed="false">기온</button><button data-k="ti" aria-pressed="false">내장 온도</button><button data-k="lt" aria-pressed="false">밝기</button></div>
+<div class="seg" id="modes" role="group" aria-label="비교 방법"><button data-m="time" aria-pressed="true">시간 변화</button><button data-m="avg" aria-pressed="false">평균 비교</button></div></div>
+<p class="tag" id="sampleTag">지금 보이는 그래프는 예시입니다. 파일을 넣으면 바뀝니다.</p>
 <div id="list"></div>
 <label class="fld">그래프 제목<input id="gtitle" type="text" placeholder="시간에 따른 습도 변화"></label>
 <label class="chk"><input id="permin" type="checkbox">1분 간격으로 줄여 보기</label>
@@ -172,6 +177,24 @@ legend{font-weight:800;font-size:16px;padding:0 6px}
 <script>
 {
 const SUBMIT_URL=String(window.POSTER_SUBMIT_URL||'').trim();
+/* 탐구 주제: poster.html = 습도, poster.html?t=light = 밝기 */
+const TOPICS={
+ rh:{label:'습도',k:'rh',mode:'time',key:'poster-draft-v1',h1:'탐구 포스터 만들기'},
+ light:{label:'밝기',k:'lt',mode:'avg',key:'poster-draft-light-v1',h1:'탐구 포스터 만들기 · 밝기',ph:{
+  f_title:'예: 교실 어디가 가장 밝을까?',
+  f_q:'예: 교실 안 위치(창가, 가운데, 복도 쪽)에 따라 밝기는 어떻게 다를까?',
+  f_h:'예: 창가가 가장 밝고 복도 쪽이 가장 어두울 것이다.',
+  f_why:'예: 창문으로 햇빛이 들어오기 때문이다.',
+  f_iv:'예: 센서를 둔 위치 (창가, 가운데, 복도 쪽)',
+  f_dv:'예: 2분 동안 잰 밝기의 평균 (0~100)',
+  f_cv:'예: 같은 키트, 책상 위 높이, 센서가 천장을 향하게, 측정 시간 2분',
+  f_method:'예: 위치마다 센서를 책상 위에 위로 향하게 두고 5초마다 2분 동안 쟀다.',
+  f_concl:'예: 창가의 평균 밝기가 가장 높았다.',
+  f_evid:'예: 창가 82, 가운데 61, 복도 쪽 36',
+  f_err:'예: 밝기는 상대값이라 다른 키트와는 비교할 수 없다. 그림자가 지나가 값이 흔들렸다. 다시 한다면 위치마다 3번 재겠다.'}}
+};
+const TOPIC_ID=(new URLSearchParams(location.search).get('t')||'').toLowerCase()==='light'?'light':'rh';
+const TOPIC=TOPICS[TOPIC_ID];
 const VARS={
  rh:{t:'습도',u:'%',ax:'습도 (%)',title:'시간에 따른 습도 변화'},
  td:{t:'기온',u:'°C',ax:'기온 (°C)',title:'시간에 따른 기온 변화'},
@@ -182,19 +205,27 @@ const NOTE={
  rh:'DHT11 습도 오차는 약 ±5%입니다. 조건끼리 변화량 차이가 5보다 작으면 결론을 조심스럽게 쓰세요.',
  td:'DHT11 기온 오차는 약 ±2 °C입니다. 차이가 2 °C보다 작으면 조심스럽게 해석하세요.',
  ti:'내장 온도는 칩 자체의 열 때문에 실제 기온보다 높게 나옵니다.',
- lt:'밝기는 단위 없는 상대값이라 키트끼리 바로 비교하지 않습니다.'
+ lt:'밝기는 단위 없는 상대값이라 같은 키트로 잰 값끼리만 비교합니다.'
 };
 const FIELDS=['f_title','f_ban','f_group','f_kit','f_m','f_r','f_a','f_q','f_h','f_why','f_iv','f_dv','f_cv','f_method','f_concl','f_evid','f_err'];
 const COL=['#0a5cff','#e6261f','#00a05a','#d99700','#7a3cff','#00a3c4'];
 const MK=['circle','square','triangle','diamond','circle','square'];
-const KEY='poster-draft-v1';
+const KEY=TOPIC.key;
 const $=i=>document.getElementById(i);
 const inArtifact=!!window.claude;
-const fresh=()=>({tab:1,gtitle:'',k:'rh',permin:false,sample:true,series:makeSample(),form:{},photo:null,sent:0});
-let S={tab:1,gtitle:'',k:'rh',permin:false,sample:true,series:[],form:{},photo:null,sent:0};
+const fresh=()=>({tab:1,gtitle:'',k:TOPIC.k,mode:TOPIC.mode,permin:false,sample:true,series:makeSample(),form:{},photo:null,sent:0});
+let S={tab:1,gtitle:'',k:TOPIC.k,mode:TOPIC.mode,permin:false,sample:true,series:[],form:{},photo:null,sent:0};
 let dl=null,photoImg=null;
 
 function makeSample(){
+ if(TOPIC_ID==='light'){
+  const mk5=(name,f)=>({name,rows:Array.from({length:25},(_,i)=>Object.assign({s:i*5},f(i)))});
+  return [
+   mk5('창가',i=>({lt:+(82+3*Math.sin(i*0.7)).toFixed(1),ti:+(27.1+i*0.01).toFixed(1)})),
+   mk5('교실 가운데',i=>({lt:+(61+2*Math.sin(i*0.9+1)).toFixed(1),ti:+(26.8+i*0.01).toFixed(1)})),
+   mk5('복도 쪽',i=>({lt:+(36+2.5*Math.sin(i*1.1+2)).toFixed(1),ti:+(26.5+i*0.01).toFixed(1)}))
+  ];
+ }
  const mk=(name,f)=>({name,rows:Array.from({length:11},(_,m)=>Object.assign({s:m*60},f(m)))});
  const e=m=>1-Math.exp(-m/3);
  return [
@@ -252,7 +283,8 @@ function chart(g,W,H,light){
  g.fillStyle=C.bg;g.fillRect(0,0,W,H);
  const V=VARS[S.k];
  g.fillStyle=C.ink;g.font=font(800,20);g.textAlign='left';g.textBaseline='alphabetic';
- g.fillText(S.gtitle.trim()||V.title,20,32);
+ g.fillText(gTitle(),20,32);
+ if(S.mode==='avg'){bars(g,W,H,C,V);return}
  const ser=S.series.map((s,i)=>({name:s.name||('조건 '+(i+1)),c:COL[i%COL.length],m:MK[i%MK.length],pts:view(s.rows).filter(r=>r[S.k]!=null).map(r=>[r.s/60,r[S.k]])})).filter(s=>s.pts.length);
  let lx=20;g.font=font(600,14);g.textBaseline='middle';
  ser.forEach(s=>{
@@ -280,6 +312,31 @@ function chart(g,W,H,light){
   if(s.pts.length<=80){g.fillStyle=s.c;s.pts.forEach(([x,y])=>marker(g,X(x),Y(y),s.m,4.5))}
  });
 }
+function gTitle(){const V=VARS[S.k];return S.gtitle.trim()||(S.mode==='avg'?'조건별 평균 '+V.t:V.title)}
+function bars(g,W,H,C,V){
+ const L=64,R=22,T=80,B=58;
+ const sm=summary().map((r,i)=>Object.assign(r,{c:COL[i%COL.length]})).filter(r=>r.mean!=null);
+ g.font=font(400,13);g.fillStyle=C.mute;g.textAlign='left';g.textBaseline='middle';
+ g.fillText('막대: 평균   세로선: 가장 작은 값 ~ 가장 큰 값',20,56);
+ if(!sm.length){g.fillStyle=C.mute;g.font=font(600,16);g.textAlign='center';g.fillText(S.series.length?'이 파일에는 '+V.t+' 값이 없습니다':'CSV 파일을 넣으면 그래프가 그려집니다',W/2,H/2);return}
+ const yt=nice(0,Math.max(1,...sm.map(r=>r.max)),5);
+ const Y=v=>T+(H-T-B)*(1-(v-yt.a)/(yt.b-yt.a));
+ g.font=font(400,13);g.lineWidth=1;g.textAlign='right';
+ yt.t.forEach(v=>{const y=Y(v);g.strokeStyle=C.grid;g.beginPath();g.moveTo(L,y);g.lineTo(W-R,y);g.stroke();g.fillStyle=C.mute;g.fillText(fmt(v,yt.step),L-8,y)});
+ g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.moveTo(L,T);g.lineTo(L,H-B);g.lineTo(W-R,H-B);g.stroke();
+ g.save();g.translate(18,T+(H-T-B)/2);g.rotate(-Math.PI/2);g.fillStyle=C.ink;g.font=font(600,14);g.textAlign='center';g.textBaseline='middle';g.fillText('평균 '+V.ax,0,0);g.restore();
+ const n=sm.length,slot=(W-L-R)/n,bw=Math.min(120,slot*0.55);
+ sm.forEach((r,i)=>{
+  const cx=L+slot*(i+0.5);
+  g.fillStyle=r.c;g.fillRect(cx-bw/2,Y(r.mean),bw,Y(yt.a)-Y(r.mean));
+  g.strokeStyle=C.ink;g.lineWidth=1.5;g.beginPath();
+  g.moveTo(cx,Y(r.min));g.lineTo(cx,Y(r.max));g.moveTo(cx-8,Y(r.min));g.lineTo(cx+8,Y(r.min));g.moveTo(cx-8,Y(r.max));g.lineTo(cx+8,Y(r.max));g.stroke();
+  g.fillStyle=C.ink;g.font=font(800,16);g.textAlign='center';g.textBaseline='bottom';g.fillText(num(r.mean),cx,Math.min(Y(r.max),Y(r.mean))-6);
+  g.font=font(600,14);g.textBaseline='top';let nm=r.name;
+  if(g.measureText(nm).width>slot-8){while(nm.length>1&&g.measureText(nm+'…').width>slot-8)nm=nm.slice(0,-1);nm+='…'}
+  g.fillText(nm,cx,H-B+8);
+ });
+}
 const cv=$('cv'),box=$('box');
 function draw(){
  const dpr=window.devicePixelRatio||1,W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
@@ -291,16 +348,26 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
 function summary(){
- return S.series.map((s,i)=>{const name=s.name||('조건 '+(i+1));const p=view(s.rows).filter(r=>r[S.k]!=null);if(!p.length)return {name,a:null,b:null,d:null};const a=p[0][S.k],b=p[p.length-1][S.k];return {name,a,b,d:+(b-a).toFixed(2)}});
+ return S.series.map((s,i)=>{
+  const name=s.name||('조건 '+(i+1));const v=view(s.rows).map(r=>r[S.k]).filter(x=>x!=null);
+  if(!v.length)return {name,a:null,b:null,d:null,mean:null,min:null,max:null};
+  const a=v[0],b=v[v.length-1];
+  return {name,a,b,d:+(b-a).toFixed(2),mean:+(v.reduce((x,y)=>x+y,0)/v.length).toFixed(2),min:Math.min(...v),max:Math.max(...v)};
+ });
 }
+function cols(){const V=VARS[S.k],u=V.u?' ('+V.u+')':'';return S.mode==='avg'?['평균'+u,'최소','최대']:['처음'+u,'나중'+u,'변화량']}
+const has=k=>S.series.some(s=>s.rows.some(r=>r[k]!=null));
 const num=v=>v==null?'-':String(+v.toFixed(1));
 const sgn=d=>d==null?'-':(d>0?'+':'')+num(d);
+function cells(r){return S.mode==='avg'?[num(r.mean),num(r.min),num(r.max)]:[num(r.a),num(r.b),sgn(r.d)]}
 
 function paintGraph(){
+ if(S.series.length&&!has(S.k)){const k=[TOPIC.k,'lt','rh','td','ti'].find(has);if(k)S.k=k}
  const V=VARS[S.k];
- document.querySelectorAll('#vars button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===S.k)));
- $('sampleTag').hidden=!S.sample;
- $('gtitle').placeholder=V.title;if($('gtitle').value!==S.gtitle)$('gtitle').value=S.gtitle;
+ document.querySelectorAll('#vars button').forEach(b=>{b.hidden=S.series.length>0&&!has(b.dataset.k);b.setAttribute('aria-pressed',String(b.dataset.k===S.k))});
+ document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===S.mode)));
+ $('sampleTag').hidden=!S.sample;$('drop').classList.toggle('compact',!S.sample&&S.series.length>0);
+ $('gtitle').placeholder=S.mode==='avg'?'조건별 평균 '+V.t:V.title;if($('gtitle').value!==S.gtitle)$('gtitle').value=S.gtitle;
  $('permin').checked=S.permin;
  const list=$('list');list.textContent='';
  S.series.forEach((s,i)=>{
@@ -314,12 +381,12 @@ function paintGraph(){
   del.addEventListener('click',()=>{S.series.splice(i,1);paintGraph();draw();save()});
   row.append(sw,inp,n,del);list.append(row);
  });
- const th=$('sum').tHead.rows[0].cells,u=V.u?' ('+V.u+')':'';
- th[1].textContent='처음'+u;th[2].textContent='나중'+u;
+ const th=$('sum').tHead.rows[0].cells,cn=cols();
+ th[1].textContent=cn[0];th[2].textContent=cn[1];th[3].textContent=cn[2];
  const tb=$('sum').tBodies[0];tb.textContent='';
  summary().forEach(r=>{
   const tr=document.createElement('tr');
-  [r.name,num(r.a),num(r.b),sgn(r.d)].forEach((c,j)=>{const td=document.createElement('td');td.textContent=c;if(j===3&&r.d)td.className=r.d>0?'up':'down';tr.append(td)});
+  [r.name,...cells(r)].forEach((c,j)=>{const td=document.createElement('td');td.textContent=c;if(S.mode!=='avg'&&j===3&&r.d)td.className=r.d>0?'up':'down';tr.append(td)});
   tb.append(tr);
  });
  $('note').textContent=NOTE[S.k];
@@ -340,11 +407,12 @@ for(const el of [box,$('drop')]){
  el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('drag');const f=[...e.dataTransfer.files];if(f.length)addFiles(f)});
 }
 document.querySelectorAll('#vars button').forEach(b=>b.addEventListener('click',()=>{S.k=b.dataset.k;paintGraph();draw();save()}));
+document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.m;paintGraph();draw();save()}));
 $('gtitle').addEventListener('input',e=>{S.gtitle=e.target.value;draw();save()});
 $('permin').addEventListener('change',e=>{S.permin=e.target.checked;paintGraph();draw();save()});
 $('copy').addEventListener('click',async()=>{
  const V=VARS[S.k],u=V.u?'('+V.u+')':'';
- const lines=['조건\t처음'+u+'\t나중'+u+'\t변화량'+u].concat(summary().map(r=>[r.name,num(r.a),num(r.b),sgn(r.d)].join('\t')));
+ const lines=[['조건',...cols()].join('\t')].concat(summary().map(r=>[r.name,...cells(r)].join('\t')));
  try{await navigator.clipboard.writeText(lines.join('\n'));msg('msg1','표를 복사했습니다.')}catch(e){msg('msg1','복사하지 못했습니다. 표를 보고 옮겨 적어 주세요.',true)}
 });
 
@@ -448,16 +516,16 @@ function renderPoster(){
  y=panel(g,590,716,440,375,'⑤ 결과 표',TEAL);
  const V=VARS[S.k],u=V.u?' ('+V.u+')':'',RX=[800,900,1006];
  txt(g,700,16,'#566070');g.fillText('조건',614,y);g.textAlign='right';
- g.fillText('처음'+u,RX[0],y);g.fillText('나중'+u,RX[1],y);g.fillText('변화량',RX[2],y);
+ const cn=cols();g.fillText(cn[0],RX[0],y);g.fillText(cn[1],RX[1],y);g.fillText(cn[2],RX[2],y);
  y+=26;g.fillStyle='#111418';g.fillRect(614,y,392,2);y+=10;
  summary().slice(0,6).forEach(r=>{
   txt(g,400,19);let nm=r.name;
   if(g.measureText(nm).width>170){while(nm.length>1&&g.measureText(nm+'…').width>170)nm=nm.slice(0,-1);nm+='…'}
-  g.fillText(nm,614,y);g.textAlign='right';g.fillText(num(r.a),RX[0],y);g.fillText(num(r.b),RX[1],y);
-  g.font=font(700,19);g.fillStyle=r.d>0?'#c4241d':r.d<0?'#0a5cff':'#111418';g.fillText(sgn(r.d),RX[2],y);
+  const cv3=cells(r);g.fillText(nm,614,y);g.textAlign='right';g.fillText(cv3[0],RX[0],y);g.fillText(cv3[1],RX[1],y);
+  g.font=font(700,19);g.fillStyle=S.mode==='avg'?'#111418':r.d>0?'#c4241d':r.d<0?'#0a5cff':'#111418';g.fillText(cv3[2],RX[2],y);
   y+=32;g.fillStyle='#dfe4ea';g.fillRect(614,y-6,392,1);
  });
- txt(g,400,15,'#566070');wrap(g,V.t+' 기준 · '+(S.permin?'1분 간격':'전체 기록')+' · '+NOTE[S.k],614,Math.max(y+6,1010),392,21,3);
+ txt(g,400,15,'#566070');wrap(g,V.t+' · '+(S.mode==='avg'?'조건별 평균':'처음과 나중')+' · '+(S.permin?'1분 간격':'전체 기록')+' · '+NOTE[S.k],614,Math.max(y+6,1010),392,21,3);
  /* 오른쪽 아래: 결론 */
  y=panel(g,1046,716,514,375,'⑥ 결론',RED);
  txt(g,800,23);y=wrap(g,F('f_concl')||'결론을 한 문장으로 쓰세요',1070,y,466,31,3)+6;
@@ -502,7 +570,7 @@ $('submit').addEventListener('click',async()=>{
  if(!navigator.onLine){msg('msg3','인터넷에 연결되어 있지 않습니다. 키트 와이파이에서 학교 와이파이로 바꾼 뒤 다시 누르세요.',true);return}
  sending=true;$('submit').disabled=true;msg('msg3','보내는 중입니다…');
  const payload={ban:F('f_ban'),group:F('f_group'),kit:F('f_kit'),m:F('f_m'),r:F('f_r'),a:F('f_a'),title:F('f_title'),q:F('f_q'),h:F('f_h'),why:F('f_why'),iv:F('f_iv'),dv:F('f_dv'),cv:F('f_cv'),method:F('f_method'),concl:F('f_concl'),evid:F('f_evid'),err:F('f_err'),
-  variable:VARS[S.k].t,table:summary().map(r=>r.name+': '+num(r.a)+' → '+num(r.b)+' ('+sgn(r.d)+')').join('\n'),image:$('poster').toDataURL('image/jpeg',0.85)};
+  variable:TOPIC.label,table:summary().map(r=>S.mode==='avg'?r.name+': 평균 '+num(r.mean)+' (최소 '+num(r.min)+', 최대 '+num(r.max)+')':r.name+': '+num(r.a)+' → '+num(r.b)+' ('+sgn(r.d)+')').join('\n'),image:$('poster').toDataURL('image/jpeg',0.85)};
  try{
   const res=await fetch(SUBMIT_URL,{method:'POST',body:JSON.stringify(payload)});
   let j=null;try{j=await res.json()}catch(e){}
@@ -538,6 +606,8 @@ function start(d){
  setPhoto();paintGraph();go(S.tab||1);
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{draw();if(S.tab===3)renderPoster()});
 }
+document.querySelector('h1').textContent=TOPIC.h1;document.title=TOPIC.h1;
+if(TOPIC.ph)for(const id in TOPIC.ph)$(id).placeholder=TOPIC.ph[id];
 if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||null);
 if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}
 }
