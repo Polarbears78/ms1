@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>탐구 포스터 갤러리</title>
+<meta name="claude:search" content="학생들이 제출한 탐구 포스터를 반별로 모아 보는 교사용 갤러리입니다. 모둠별 최신 포스터를 카드로 보여 주고, 한 장씩 크게 띄워 발표 타이머와 함께 넘겨 보거나, 모둠별 바꾼 것·결론·근거·오차를 한 표로 비교합니다. 수업 마무리 발표, 갤러리 워크, 포스터 발표 화면과 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<script src="poster-config.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#566070,#a7b0bb);--line:light-dark(#dfe4ea,#2a313b);--card:light-dark(#f3f6f9,#161b22);--acc:#0a5cff;--err:light-dark(#c4241d,#ff7b72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.seg{display:flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:0 14px;min-height:44px;font-weight:600}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);font-weight:600}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.tag{margin:0;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 20px;border-bottom:4px solid var(--acc)}
+h1{margin:0 8px 0 0;font-size:clamp(21px,2.3vw,28px);font-weight:800;line-height:1.1}
+.sel{display:flex;align-items:center;gap:6px;font-weight:600}
+.sel select{min-height:44px;padding:0 10px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);font-weight:700;font-size:17px}
+.status{margin-left:auto;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.banner{margin:0;padding:8px 20px;background:color-mix(in srgb,#ffb400 18%,var(--bg));font-size:14px}
+main{flex:1;min-height:0;overflow:auto;padding:14px 20px 18px}
+</style>
+<header id="hdr">
+<h1>탐구 포스터 갤러리</h1>
+<label class="sel">주제<select id="topic" aria-label="탐구 주제 고르기"></select></label>
+<label class="sel">반<select id="ban" aria-label="반 고르기"></select></label>
+<div class="seg" id="views" role="group" aria-label="보기 방식"><button data-v="grid" aria-pressed="true">포스터</button><button data-v="table" aria-pressed="false">결론 비교</button></div>
+<label class="chk"><input type="checkbox" id="all">이전 제출도 보기</label>
+<span class="status" id="status" role="status"></span>
+<button class="btn" id="refresh">새로고침</button>
+<button class="btn" id="gear">설정</button>
+</header>
+<p class="banner" id="banner" hidden></p>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.cardp{display:flex;flex-direction:column;text-align:left;padding:0;border:2px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
+.cardp:hover{border-color:var(--acc)}
+.thumb{aspect-ratio:1600/1131;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.cap{display:flex;align-items:baseline;gap:8px;padding:8px 12px 0}
+.who{font-weight:800;font-size:18px;flex:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 4px}
+.who small{font-weight:600;font-size:13px;color:var(--mute);margin-left:4px}
+.when{flex:none;margin-left:auto;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ttl{padding:2px 12px 10px;font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.badge{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--acc)}
+.badge.old{background:var(--card);color:var(--mute)}
+.empty{max-width:640px;margin:12vh auto 0;text-align:center;font-size:18px;color:var(--mute)}
+.empty .btn{margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:17px;line-height:1.45}
+th{position:sticky;top:-14px;background:var(--bg);text-align:left;font-size:14px;color:var(--mute);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:800;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--card)}
+td.concl{font-weight:700}
+td.err{color:var(--mute);font-size:15px}
+</style>
+<main id="main">
+<div id="grid" class="grid"></div>
+<table id="tbl" hidden><thead><tr><th scope="col">모둠</th><th scope="col">바꾼 것</th><th scope="col">결론</th><th scope="col">근거</th><th scope="col">믿을 수 있을까?</th></tr></thead><tbody></tbody></table>
+<div id="empty" class="empty" hidden><p id="emptyText"></p><button class="btn main" id="emptyGear" hidden>설정 열기</button></div>
+</main>
+
+<style>
+.viewer{position:fixed;inset:0;z-index:10;background:#0b0d10;color:#eef1f5;display:flex;flex-direction:column}
+.vbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 14px;border-bottom:1px solid #2a313b}
+.vinfo{display:flex;flex-direction:column;line-height:1.25;margin-right:auto}
+.vinfo b{font-size:20px}
+.vinfo span{font-size:14px;color:#a7b0bb}
+.viewer .btn{background:transparent;border-color:#eef1f5;color:#eef1f5}
+.viewer .seg{border-color:#eef1f5}
+.viewer .seg button+button{border-left-color:#eef1f5}
+.viewer .seg button[aria-pressed=true]{background:#eef1f5;color:#0b0d10}
+.viewer .seg button{padding:0 10px}
+#tleft{min-width:84px;text-align:right;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+#tleft.over{color:#ff7b72}
+#vpos{font-variant-numeric:tabular-nums;color:#a7b0bb;min-width:56px;text-align:center}
+.vimg{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px;position:relative;touch-action:pan-y}
+.vimg img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:4px}
+#vload{position:absolute;margin:0;color:#a7b0bb}
+.modal{position:fixed;inset:0;z-index:20;background:rgb(0 0 0/.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal form{width:min(560px,100%);background:var(--bg);border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.modal h2{margin:0;font-size:22px}
+.fld{display:grid;gap:3px;font-size:14px;color:var(--mute)}
+.fld input{min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.smsg{margin:0;min-height:21px;font-size:14px;color:var(--err)}
+.linkbtn{border:0;background:transparent;color:var(--mute);text-decoration:underline;min-height:44px;font-size:14px;margin-left:auto}
+</style>
+<div id="viewer" class="viewer" role="dialog" aria-modal="true" aria-label="포스터 크게 보기" hidden>
+<div class="vbar">
+<div class="vinfo"><b id="vtitle"></b><span id="vmeta"></span></div>
+<span id="tleft" aria-live="off"></span>
+<div class="seg" id="tseg" role="group" aria-label="발표 타이머"><button data-m="1" aria-pressed="false">1분</button><button data-m="2" aria-pressed="false">2분</button><button data-m="3" aria-pressed="false">3분</button></div>
+<button class="btn" id="vprev" aria-label="이전 포스터">◀</button>
+<span id="vpos"></span>
+<button class="btn" id="vnext" aria-label="다음 포스터">▶</button>
+<button class="btn" id="vfull">전체 화면</button>
+<button class="btn" id="vclose" aria-label="닫기">✕</button>
+</div>
+<div class="vimg" id="vbox"><img id="vimg" alt=""><p id="vload"></p></div>
+</div>
+
+<div id="settings" class="modal" role="dialog" aria-modal="true" aria-labelledby="sh" hidden>
+<form id="sform" autocomplete="off">
+<h2 id="sh">설정</h2>
+<div id="sheetFields" hidden>
+<label class="fld">제출이 쌓이는 구글 시트 주소<input id="s_sheet" type="url" placeholder="https://docs.google.com/spreadsheets/d/…/edit"></label>
+<p class="tag">선생님의 Google 연결로 이 시트의 '제출' 탭과 드라이브의 포스터 이미지를 바로 읽습니다. 교사 키는 필요 없습니다.</p>
+</div>
+<div id="scriptFields">
+<label class="fld">제출 주소 (Apps Script 웹 앱 URL)<input id="s_url" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+<label class="fld">교사 키<input id="s_key" type="password" placeholder="Apps Script의 '교사키_보기' 실행 로그에 나온 키"></label>
+<label class="chk"><input id="s_keep" type="checkbox" checked>이 컴퓨터에 기억</label>
+<p class="tag">키는 이 브라우저에만 저장되고, 제출 목록을 읽을 때만 함께 보냅니다. 여러 사람이 쓰는 컴퓨터라면 '기억'을 끄세요. 창을 닫으면 지워집니다.</p>
+</div>
+<p class="smsg" id="smsg" role="alert"></p>
+<div class="btns"><button class="btn main" type="submit">저장하고 불러오기</button><button class="btn" type="button" id="scancel">닫기</button><button class="linkbtn" type="button" id="sforget">이 컴퓨터에서 지우기</button></div>
+</form>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const inArtifact=!!window.claude;
+const LS='poster-gallery-cfg-v1';
+const POLL=30000;
+let CFG=loadCfg(),DEMO=false,MODE='script',MCP=null,unwatch=null;
+const SLS='poster-gallery-sheet-v1';
+let SHEET=(()=>{try{return localStorage.getItem(SLS)||''}catch(e){return ''}})()||String(window.POSTER_SHEET_ID||'').trim();
+let ITEMS=[],LIST=[],SIG='',BAN='',TOP='',VIEW='grid',ALL=false,CUR=-1,lastOk=0;
+const IMG=new Map();
+
+function loadCfg(){
+ const c={url:String(window.POSTER_SUBMIT_URL||'').trim(),key:'',keep:true};
+ for(const st of ['localStorage','sessionStorage']){
+  try{const s=JSON.parse(window[st].getItem(LS)||'null');if(s){if(s.url)c.url=s.url;if(s.key)c.key=s.key;c.keep=st==='localStorage';break}}catch(e){}
+ }
+ return c;
+}
+function saveCfg(){
+ const v=JSON.stringify({url:CFG.url,key:CFG.key});
+ try{localStorage.removeItem(LS)}catch(e){}
+ try{sessionStorage.removeItem(LS)}catch(e){}
+ try{(CFG.keep?localStorage:sessionStorage).setItem(LS,v)}catch(e){}
+}
+
+/* ---------- 서버 ---------- */
+async function api(body){
+ if(DEMO){
+  if(body.action==='list'){const r=await fetch('demo/items.json');return {ok:true,items:await r.json()}}
+  return {ok:true,data:'demo/'+encodeURIComponent(body.id)+'.jpg'};
+ }
+ const r=await fetch(CFG.url,{method:'POST',body:JSON.stringify(Object.assign({key:CFG.key},body))});
+ let j=null;try{j=await r.json()}catch(e){throw new Error('응답을 읽지 못했습니다')}
+ if(!j.ok){const e=new Error(j.error==='key'?'교사 키가 맞지 않습니다':String(j.error||'오류'));e.code=j.error;throw e}
+ return j;
+}
+const queue=[];let active=0;
+function getImg(id,urgent){
+ if(!id)return Promise.reject(new Error('이미지 없음'));
+ if(IMG.has(id)){if(urgent){const k=queue.findIndex(q=>q.id===id);if(k>0)queue.unshift(...queue.splice(k,1))}return IMG.get(id)}
+ const p=new Promise((res,rej)=>{const q={id,res,rej};urgent?queue.unshift(q):queue.push(q);pump()});
+ IMG.set(id,p);p.catch(()=>IMG.delete(id));
+ return p;
+}
+function pump(){
+ while(active<(MODE==='sheet'?3:4)&&queue.length){
+  const q=queue.shift();active++;
+  (MODE==='sheet'?sheetImg(q.id):api({action:'img',id:q.id}).then(j=>j.data)).then(q.res,q.rej).finally(()=>{active--;pump()});
+ }
+}
+
+/* ---------- 구글 시트 직접 읽기 (claude.ai에서 열 때, 선생님의 Google 연결 사용) ---------- */
+function sheetIdOf(v){const m=String(v||'').match(/\/d\/([-\w]{20,})/);return m?m[1]:(/^[-\w]{20,}$/.test(String(v||'').trim())?String(v).trim():'')}
+function payloadOf(r){
+ let p=r&&r.payload;
+ if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}
+ if(p&&typeof p==='object')return p;
+ for(const c of (r&&r.content)||[])if(c.type==='text'){try{return JSON.parse(c.text)}catch(e){}}
+ return null;
+}
+function parseKTime(s){
+ const m=String(s).match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*(오전|오후|AM|PM)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/i);
+ if(m){let h=+m[5];const ap=(m[4]||'').toUpperCase();if((ap==='오후'||ap==='PM')&&h<12)h+=12;if((ap==='오전'||ap==='AM')&&h===12)h=0;return new Date(+m[1],m[2]-1,+m[3],h,+m[6],+(m[7]||0)).getTime()}
+ const t=Date.parse(s);return isNaN(t)?0:t;
+}
+function parseSheet(values){
+ if(!Array.isArray(values)||values.length<2)return [];
+ const head=values[0].map(h=>String(h).trim()),col=n=>head.indexOf(n);
+ const C={time:col('제출 시각'),ban:col('반'),group:col('모둠'),kit:col('KIT'),title:col('포스터 제목'),m:col('측정'),r:col('기록'),a:col('분석'),iv:col('바꾼 것'),concl:col('결론'),evid:col('근거'),err:col('믿을 수 있을까'),img:col('포스터 이미지'),topic:col('그래프 값')};
+ return values.slice(1).map(r=>{
+  const g=k=>C[k]>=0?S(r[C[k]]):'';const m=g('img').match(/\/d\/([-\w]{20,})/);
+  return {id:m?m[1]:'',t:parseKTime(g('time')),ban:g('ban'),group:g('group'),kit:g('kit'),title:g('title'),m:g('m'),r:g('r'),a:g('a'),iv:g('iv'),concl:g('concl'),evid:g('evid'),err:g('err'),topic:topicOf(g('topic'))};
+ }).filter(x=>x.ban||x.group);
+}
+function imgOf(r){
+ for(const c of (r&&r.content)||[]){
+  if(c.type==='image'&&c.data)return 'data:'+(c.mimeType||'image/jpeg')+';base64,'+c.data;
+  if(c.type==='resource'&&c.resource&&c.resource.blob)return 'data:'+(c.resource.mimeType||'image/jpeg')+';base64,'+c.resource.blob;
+ }
+ const p=payloadOf(r);
+ if(p){const b=p.content||p.data||p.base64||p.blob;if(typeof b==='string'&&b.length>100)return 'data:'+(p.mimeType||'image/jpeg')+';base64,'+b.replace(/\s/g,'')}
+ return null;
+}
+async function sheetImg(id){
+ const r=await MCP.callTool('Google Drive','download_file_content',{fileId:id});
+ const src=imgOf(r);if(!src)throw new Error('이미지를 읽지 못했습니다');return src;
+}
+const AUTH=['needs_reauth','server_not_connected','selection_required','server_not_found','not_granted','consent_required','not_in_manifest','blocked_by_policy','capability_disabled','user_changed'];
+function sheetError(err){
+ const code=err&&err.code;
+ if(AUTH.includes(code)){ITEMS=[];SIG='';fillBan();render();status('');showEmpty('Google 시트·드라이브 연결을 허용해야 제출물을 볼 수 있습니다. 새로고침을 누르면 다시 묻습니다.'+(code?' ('+code+')':''),false);return}
+ if(ITEMS.length){status('새로 고치지 못함 · '+fmtTime(lastOk)+' 기준');return}
+ status('');showEmpty('시트를 읽지 못했습니다. 시트 주소와 \'제출\' 탭이 있는지 확인해 주세요. ('+((err&&err.message)||code||'오류')+')',true);
+}
+function applyItems(items,stamp){
+ const sig=items.map(x=>x.id+x.t+x.topic+x.ban+x.group).join();
+ lastOk=stamp||Date.now();
+ if(sig!==SIG){SIG=sig;ITEMS=items;fillBan();render()}
+ status(ITEMS.length+'건 · '+fmtTime(lastOk)+' 기준 · 구글 시트');
+}
+function startSheet(){
+ if(unwatch){try{unwatch()}catch(e){}unwatch=null}
+ if(!SHEET){status('');showEmpty('설정에서 제출이 쌓이는 구글 시트 주소를 넣어 주세요.',true);openSettings();return}
+ status('불러오는 중…');
+ try{
+  unwatch=MCP.watchTool('Google Sheets','get_values',{spreadsheetId:SHEET,range:'제출!A1:U3000'},ev=>{
+   if(ev.type==='data'){const p=payloadOf(ev.result);applyItems(parseSheet(p&&p.values),ev.result&&ev.result.cache&&ev.result.cache.storedAt)}
+   else sheetError(ev.error);
+  },{cache:{staleTime:15000,gcTime:600000},refetchInterval:30000});
+ }catch(e){sheetError(e)}
+}
+
+/* ---------- 데이터 ---------- */
+const pad2=n=>String(n).padStart(2,'0');
+function fmtTime(t){const d=new Date(t);if(isNaN(d))return '';return (d.getMonth()+1)+'. '+d.getDate()+'. '+pad2(d.getHours())+':'+pad2(d.getMinutes())}
+function numSort(a,b){const x=parseFloat(a),y=parseFloat(b);return (isFinite(x)&&isFinite(y)&&x!==y)?x-y:String(a).localeCompare(String(b),'ko')}
+const S=v=>v==null?'':String(v).trim();
+function topicOf(v){return /밝기/.test(String(v||''))?'밝기':'습도'}
+function norm(x){
+ return {topic:topicOf(x.variable),id:S(x.fileId),t:new Date(x.time).getTime()||0,ban:S(x.ban),group:S(x.group),kit:S(x.kit),title:S(x.title),
+  m:S(x.m),r:S(x.r),a:S(x.a),iv:S(x.iv),concl:S(x.concl),evid:S(x.evid),err:S(x.err)};
+}
+function groupKey(x){return x.topic+'|'+x.ban+'|'+x.group}
+function visible(){
+ let xs=ITEMS.filter(x=>x.topic===TOP&&x.ban===BAN);
+ const cnt={};xs.forEach(x=>{cnt[groupKey(x)]=(cnt[groupKey(x)]||0)+1});
+ const latest={};xs.forEach(x=>{const k=groupKey(x);if(!latest[k]||latest[k].t<x.t)latest[k]=x});
+ if(!ALL)xs=Object.values(latest);
+ return xs.map(x=>Object.assign({},x,{n:cnt[groupKey(x)],isOld:latest[groupKey(x)]!==x}))
+  .sort((a,b)=>numSort(a.group,b.group)||a.t-b.t);
+}
+function kitLabel(k){const d=k.replace(/\D/g,'');return d?'KIT-'+d.padStart(2,'0'):''}
+
+/* ---------- 그리기 ---------- */
+let io=null;
+function render(){
+ LIST=visible();
+ const grid=$('grid'),tb=$('tbl').tBodies[0];
+ grid.textContent='';tb.textContent='';
+ if(io)io.disconnect();
+ io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const th=e.target,img=th.querySelector('img'),msg=th.querySelector('span');
+  getImg(th.dataset.id).then(src=>{img.onload=()=>{img.hidden=false;msg.remove()};img.src=src}).catch(()=>{msg.textContent='이미지를 불러오지 못했습니다'})}),{root:$('main'),rootMargin:'200px'});
+ LIST.forEach((x,i)=>{
+  const b=document.createElement('button');b.className='cardp';b.type='button';
+  const th=document.createElement('div');th.className='thumb';
+  const msg=document.createElement('span');msg.textContent=x.id?'불러오는 중…':'이미지 없음';th.append(msg);
+  if(x.id){const img=document.createElement('img');img.alt=x.group+'모둠 포스터';img.hidden=true;th.dataset.id=x.id;th.append(img);io.observe(th)}
+  const cap=document.createElement('div');cap.className='cap';
+  const who=document.createElement('span');who.className='who';who.textContent=x.group+'모둠';
+  const k=kitLabel(x.kit);if(k){const s=document.createElement('small');s.textContent=k;who.append(s)}
+  if(x.isOld){const s=document.createElement('span');s.className='badge old';s.textContent='이전 제출';who.append(s)}
+  else if(x.n>1){const s=document.createElement('span');s.className='badge';s.textContent=x.n+'회 제출';who.append(s)}
+  const when=document.createElement('span');when.className='when';when.textContent=fmtTime(x.t);
+  cap.append(who,when);
+  const ttl=document.createElement('div');ttl.className='ttl';ttl.textContent=x.title||'(제목 없음)';
+  b.append(th,cap,ttl);b.addEventListener('click',()=>openViewer(i));grid.append(b);
+  const tr=document.createElement('tr');tr.tabIndex=0;
+  [x.group+'모둠'+(x.isOld?' (이전)':''),x.iv,x.concl,x.evid,x.err].forEach((v,j)=>{const td=document.createElement('td');td.textContent=v||'-';if(j===2)td.className='concl';if(j===4)td.className='err';tr.append(td)});
+  tr.addEventListener('click',()=>openViewer(i));tr.addEventListener('keydown',e=>{if(e.key==='Enter')openViewer(i)});
+  tb.append(tr);
+ });
+ const none=!LIST.length;
+ $('grid').hidden=VIEW!=='grid'||none;$('tbl').hidden=VIEW!=='table'||none;
+ if(none)showEmpty(ITEMS.length?BAN+'반에는 아직 제출된 포스터가 없습니다.':'아직 제출된 포스터가 없습니다. 학생들이 제출하면 '+(POLL/1000)+'초 안에 여기에 나타납니다.',false);
+ else $('empty').hidden=true;
+ if(!$('viewer').hidden&&LIST.length){CUR=Math.min(CUR,LIST.length-1);showCur()}
+}
+function showEmpty(t,gear){$('emptyText').textContent=t;$('emptyGear').hidden=!gear;$('empty').hidden=false;$('grid').hidden=true;$('tbl').hidden=true}
+function fillBan(){
+ const latest=xs=>xs.reduce((a,b)=>!a||b.t>a.t?b:a,null);
+ const tops=[...new Set(ITEMS.map(x=>x.topic))].sort();
+ if(!tops.includes(TOP)){const l=latest(ITEMS);TOP=l?l.topic:''}
+ const ts=$('topic');ts.textContent='';
+ tops.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t+' 탐구';ts.append(o)});
+ if(!tops.length){const o=document.createElement('option');o.textContent='-';ts.append(o)}
+ ts.value=TOP;
+ const inTop=ITEMS.filter(x=>x.topic===TOP);
+ const bans=[...new Set(inTop.map(x=>x.ban))].sort(numSort);
+ if(!bans.includes(BAN)){const l=latest(inTop);BAN=l?l.ban:''}
+ const sel=$('ban');sel.textContent='';
+ bans.forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b+'반';sel.append(o)});
+ if(!bans.length){const o=document.createElement('option');o.textContent='-';sel.append(o)}
+ sel.value=BAN;
+}
+function status(t){$('status').textContent=t}
+
+/* ---------- 불러오기 ---------- */
+let loading=false;
+async function load(quiet){
+ if(loading)return;
+ if(!DEMO&&!(CFG.url&&CFG.key)){status('');showEmpty('설정에서 제출 주소와 교사 키를 넣으면 제출된 포스터가 나타납니다.',true);if(!quiet)openSettings();return}
+ loading=true;if(!quiet)status('불러오는 중…');
+ try{
+  const j=await api({action:'list'});
+  const items=(j.items||[]).map(norm).filter(x=>x.ban||x.group);
+  const sig=items.map(x=>x.id+x.t).join();
+  lastOk=Date.now();
+  if(sig!==SIG||!quiet){SIG=sig;ITEMS=items;fillBan();render()}
+  status(ITEMS.length+'건 · '+fmtTime(lastOk)+' 기준'+(DEMO?' (예시)':''));
+ }catch(e){
+  if(e.code==='key'){status('');showEmpty('교사 키가 맞지 않습니다. 설정에서 다시 넣어 주세요.',true);openSettings('교사 키가 맞지 않습니다.')}
+  else if(quiet&&ITEMS.length)status('새로 고치지 못함 · '+fmtTime(lastOk)+' 기준');
+  else{status('');showEmpty(inArtifact?'이 화면에서는 제출 시트에 연결하지 못했습니다. GitHub에 올린 gallery.html에서 열어 주세요.':'불러오지 못했습니다. 인터넷 연결과 제출 주소를 확인해 주세요. ('+e.message+')',true)}
+ }finally{loading=false}
+}
+setInterval(()=>{if(MODE==='script'&&document.visibilityState==='visible'&&$('settings').hidden&&!DEMO)load(true)},POLL);
+
+/* ---------- 조작 ---------- */
+$('ban').addEventListener('change',e=>{BAN=e.target.value;render()});
+$('topic').addEventListener('change',e=>{TOP=e.target.value;fillBan();render()});
+document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>{VIEW=b.dataset.v;document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()}));
+$('all').addEventListener('change',e=>{ALL=e.target.checked;render()});
+$('refresh').addEventListener('click',()=>{if(MODE==='sheet'){Promise.resolve(MCP.invalidate?MCP.invalidate('Google Sheets','get_values'):0).catch(()=>{}).then(startSheet)}else load(false)});
+$('gear').addEventListener('click',()=>openSettings());
+$('emptyGear').addEventListener('click',()=>openSettings());
+
+function setInert(on){$('hdr').inert=on;$('main').inert=on;$('banner').inert=on}
+let lastFocus=null;
+function openSettings(m){
+ lastFocus=document.activeElement;
+ $('sheetFields').hidden=MODE!=='sheet';$('scriptFields').hidden=MODE==='sheet';$('sforget').hidden=MODE==='sheet';
+ $('s_sheet').value=SHEET?'https://docs.google.com/spreadsheets/d/'+SHEET+'/edit':'';
+ $('s_url').value=CFG.url;$('s_key').value=CFG.key;$('s_keep').checked=CFG.keep;$('smsg').textContent=m||'';
+ $('settings').hidden=false;setInert(true);$('viewer').inert=true;
+ (MODE==='sheet'?$('s_sheet'):(CFG.url?$('s_key'):$('s_url'))).focus();
+}
+function closeSettings(){$('settings').hidden=true;$('viewer').inert=false;setInert(!$('viewer').hidden);if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$('sform').addEventListener('submit',e=>{
+ e.preventDefault();
+ if(MODE==='sheet'){
+  const id=sheetIdOf($('s_sheet').value);
+  if(!id){$('smsg').textContent='구글 시트 주소(https://docs.google.com/spreadsheets/d/…)를 넣어 주세요.';return}
+  SHEET=id;try{localStorage.setItem(SLS,id)}catch(e){}
+  IMG.clear();SIG='';ITEMS=[];closeSettings();startSheet();return;
+ }
+ const url=$('s_url').value.trim(),key=$('s_key').value.trim();
+ if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){$('smsg').textContent='제출 주소는 https://script.google.com/macros/s/…/exec 형식이어야 합니다.';return}
+ if(!key){$('smsg').textContent='교사 키를 넣어 주세요.';return}
+ CFG={url,key,keep:$('s_keep').checked};saveCfg();DEMO=false;$('banner').hidden=true;
+ IMG.clear();SIG='';closeSettings();load(false);
+});
+$('scancel').addEventListener('click',closeSettings);
+$('sforget').addEventListener('click',()=>{
+ try{localStorage.removeItem(LS)}catch(e){}try{sessionStorage.removeItem(LS)}catch(e){}
+ CFG={url:String(window.POSTER_SUBMIT_URL||'').trim(),key:'',keep:true};
+ $('s_url').value=CFG.url;$('s_key').value='';$('smsg').textContent='이 컴퓨터에서 키를 지웠습니다.';
+});
+
+/* ---------- 크게 보기 ---------- */
+function openViewer(i){
+ lastFocus=document.activeElement;CUR=i;$('viewer').hidden=false;setInert(true);showCur();$('vclose').focus();
+}
+function closeViewer(){
+ $('viewer').hidden=true;setInert(false);stopTimer();
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ if(lastFocus&&lastFocus.focus)lastFocus.focus();
+}
+function showCur(){
+ const x=LIST[CUR];if(!x)return;
+ $('vtitle').textContent=x.ban+'반 '+x.group+'모둠'+(kitLabel(x.kit)?' · '+kitLabel(x.kit):'')+(x.isOld?' · 이전 제출':'');
+ $('vmeta').textContent=x.title||'';
+ $('vpos').textContent=(CUR+1)+' / '+LIST.length;
+ $('vprev').disabled=CUR<=0;$('vnext').disabled=CUR>=LIST.length-1;
+ const img=$('vimg'),ld=$('vload'),my=CUR;
+ img.removeAttribute('src');img.hidden=true;img.alt=x.group+'모둠 포스터: '+(x.title||'');
+ ld.hidden=false;ld.textContent=x.id?'불러오는 중…':'이미지가 없습니다.';
+ if(x.id)getImg(x.id,true).then(src=>{if(my!==CUR)return;img.src=src;img.hidden=false;ld.hidden=true}).catch(()=>{if(my===CUR)ld.textContent='이미지를 불러오지 못했습니다.'});
+ const nx=LIST[CUR+1];if(nx&&nx.id)getImg(nx.id).catch(()=>{});
+ if(tMin)startTimer(tMin);
+}
+function step(d){const n=CUR+d;if(n<0||n>=LIST.length)return;CUR=n;showCur()}
+$('vprev').addEventListener('click',()=>step(-1));
+$('vnext').addEventListener('click',()=>step(1));
+$('vclose').addEventListener('click',closeViewer);
+$('vfull').addEventListener('click',()=>{
+ const v=$('viewer');
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ else if(v.requestFullscreen)v.requestFullscreen().catch(()=>{$('vfull').disabled=true;$('vfull').textContent='전체 화면 안 됨'});
+});
+document.addEventListener('keydown',e=>{
+ if($('viewer').hidden||!$('settings').hidden)return;
+ if((e.key===' '||e.key==='Enter')&&e.target&&e.target.tagName==='BUTTON')return;
+ if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();step(1)}
+ else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();step(-1)}
+ else if(e.key==='Escape'&&!document.fullscreenElement)closeViewer();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden)closeSettings()});
+let sx=null;
+$('vbox').addEventListener('pointerdown',e=>{sx=e.clientX});
+$('vbox').addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>60)step(dx<0?1:-1)});
+
+/* ---------- 발표 타이머 ---------- */
+let tMin=0,tEnd=0,tInt=0;
+function paintT(){document.querySelectorAll('#tseg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===tMin)))}
+function tick(){
+ const s=Math.max(0,Math.ceil((tEnd-Date.now())/1000)),el=$('tleft');
+ el.textContent=s>0?Math.floor(s/60)+':'+pad2(s%60):'시간 끝';el.classList.toggle('over',s<=0);
+ if(s<=0)clearInterval(tInt);
+}
+function startTimer(m){tMin=m;tEnd=Date.now()+m*60000;clearInterval(tInt);tInt=setInterval(tick,250);tick();paintT()}
+function stopTimer(){tMin=0;clearInterval(tInt);$('tleft').textContent='';$('tleft').classList.remove('over');paintT()}
+document.querySelectorAll('#tseg button').forEach(b=>b.addEventListener('click',()=>{const m=+b.dataset.m;if(tMin===m)stopTimer();else startTimer(m)}));
+
+/* ---------- 시작 ---------- */
+(async()=>{
+ if(window.claude&&typeof window.claude.use==='function'){
+  try{MCP=await Promise.race([window.claude.use('mcp'),new Promise(r=>setTimeout(()=>r(null),8000))])}catch(e){MCP=null}
+ }
+ if(MCP){MODE='sheet';startSheet();return}
+ if(!(CFG.url&&CFG.key)){
+  try{const r=await fetch('demo/items.json',{cache:'no-store'});if(r.ok&&Array.isArray(await r.json()))DEMO=true}catch(e){}
+ }
+ if(DEMO){
+  $('banner').hidden=false;
+  $('banner').textContent='예시 포스터로 보는 미리보기입니다. 실제 제출물은 GitHub에 올린 gallery.html을 열고 설정에서 제출 주소와 교사 키를 넣으면 나타납니다.';
+ }
+ load(false);
+})();
+}
+</script>
+</body>
+</html>
